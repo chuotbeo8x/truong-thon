@@ -1,3 +1,11 @@
+export interface VillageHeadProfile {
+  name: string;
+  role: string;
+  room: string;
+  phone: string;
+  term?: string;
+}
+
 export interface Household {
   id: string;
   room: string;

@@ -4,8 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import { initialCommunity, initialHouseholds } from './data/mockData';
-import { Household, CommunityContext } from './types';
+import { initialCommunity, initialHouseholds, initialProfile } from './data/mockData';
+import { Household, CommunityContext, VillageHeadProfile } from './types';
 import { Header } from './components/Header';
 import { UrgentActionCards } from './components/UrgentActionCards';
 import { MonthlyMoneyStrip } from './components/MonthlyMoneyStrip';
@@ -15,27 +15,75 @@ import { HouseholdDetailSheet } from './components/HouseholdDetailSheet';
 import { QuickReminderModal } from './components/QuickReminderModal';
 import { DirectorySheet } from './components/DirectorySheet';
 import { PeriodModal } from './components/PeriodModal';
+import { ProfileModal } from './components/ProfileModal';
+import { CommunitySettingsDrawer } from './components/CommunitySettingsDrawer';
 import { BottomBar, TabType } from './components/BottomBar';
-import { Smartphone, Check, BellRing } from 'lucide-react';
+import {
+  Alert,
+  ToastContainer,
+  ToastItem,
+  ToastType,
+  Dialog,
+  LoadingOverlay,
+} from './components/ui';
 
 export default function App() {
   const [community, setCommunity] = useState<CommunityContext>(initialCommunity);
   const [households, setHouseholds] = useState<Household[]>(initialHouseholds);
+  const [profile, setProfile] = useState<VillageHeadProfile>(initialProfile);
 
-  // Active overlays/modals
+  // Active overlays/modals/drawers
   const [isWaterModalOpen, setIsWaterModalOpen] = useState(false);
   const [selectedHousehold, setSelectedHousehold] = useState<Household | null>(null);
   const [remindingHousehold, setRemindingHousehold] = useState<Household | null>(null);
   const [isDirectoryOpen, setIsDirectoryOpen] = useState(false);
   const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isSettingsDrawerOpen, setIsSettingsDrawerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3000);
+  // Loading & confirmation states
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingText, setLoadingText] = useState('Đang xử lý...');
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    description: React.ReactNode;
+    variant: 'danger' | 'warning' | 'info' | 'success';
+    confirmLabel?: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    description: '',
+    variant: 'info',
+    onConfirm: () => {},
+  });
+
+  // Dynamic alert banner state
+  const [showAlertBanner, setShowAlertBanner] = useState(true);
+
+  // Rich Toast Stack
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const showToast = (
+    message: string,
+    type: ToastType = 'success',
+    title?: string
+  ) => {
+    const id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
+    const newToast: ToastItem = {
+      id,
+      message,
+      type,
+      title,
+      duration: 3500,
+    };
+    setToasts((prev) => [...prev, newToast]);
+  };
+
+  const handleDismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
   // 1. Water Reading Handler
@@ -75,7 +123,7 @@ export default function App() {
       };
     });
 
-    showToast('Đã lưu số nước thành công!');
+    showToast('Đã lưu số nước thành công!', 'success', 'Ghi nhận số nước');
   };
 
   // 2. Mark Household as Paid Handler
@@ -112,7 +160,113 @@ export default function App() {
       };
     });
 
-    showToast(`Đã ghi nhận thu tiền phòng ${target.room}`);
+    showToast(`Đã thu đủ tiền phòng ${target.room}`, 'success', 'Thu tiền thành công');
+  };
+
+  // Batch action: Collect All Pending
+  const handleCollectAllPending = () => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Xác nhận thu tiền toàn bộ hộ còn nợ?',
+      description: `Hành động này sẽ đánh dấu toàn bộ ${community.unpaidHouseholdsCount} hộ còn thiếu (${community.totalRemaining.toLocaleString('vi-VN')} đ) là đã nộp đủ tiền mặt/chuyển khoản cho Trưởng thôn.`,
+      variant: 'warning',
+      confirmLabel: 'Xác nhận thu tất cả',
+      onConfirm: () => {
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+        setIsLoading(true);
+        setLoadingText('Đang đồng bộ sổ thu tiền...');
+
+        setTimeout(() => {
+          setHouseholds((prev) =>
+            prev.map((h) => ({
+              ...h,
+              status: 'paid',
+              amountPaid: h.amountDue,
+              remainingAmount: 0,
+            }))
+          );
+          setCommunity((prev) => ({
+            ...prev,
+            paidHouseholdsCount: prev.totalHouseholds,
+            unpaidHouseholdsCount: 0,
+            totalCollected: prev.totalCollected + prev.totalRemaining,
+            totalRemaining: 0,
+          }));
+          setIsLoading(false);
+          showToast(
+            'Đã cập nhật toàn bộ cư dân hoàn thành nộp tiền!',
+            'success',
+            'Sổ thu hoàn tất'
+          );
+        }, 500);
+      },
+    });
+  };
+
+  // Rollover Period action
+  const handleRolloverPeriod = () => {
+    setIsSettingsDrawerOpen(false);
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Chốt sổ kỳ thu & Khởi tạo kỳ kế tiếp?',
+      description:
+        'Sổ thu chi của kỳ hiện tại sẽ được lưu trữ và hệ thống sẽ mở kỳ thu mới với số nước lũy kế làm mốc ban đầu.',
+      variant: 'danger',
+      confirmLabel: 'Chốt sổ & Mở kỳ mới',
+      onConfirm: () => {
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+        setIsLoading(true);
+        setLoadingText('Đang sao lưu sổ kỳ cũ & khởi tạo kỳ 09/2026...');
+
+        setTimeout(() => {
+          setCommunity((prev) => ({
+            ...prev,
+            period: 'Tháng 09/2026',
+            waterNeededCount: prev.totalHouseholds,
+            waterRecordedCount: 0,
+            unpaidHouseholdsCount: prev.totalHouseholds,
+            paidHouseholdsCount: 0,
+            totalCollected: 0,
+            totalRemaining: 5460000,
+          }));
+          setHouseholds((prev) =>
+            prev.map((h) => ({
+              ...h,
+              waterRecorded: false,
+              waterPrevious: h.waterCurrent || h.waterPrevious || 100,
+              waterCurrent: undefined,
+              waterUsage: 0,
+              status: 'unpaid',
+              amountDue: 130000,
+              amountPaid: 0,
+              remainingAmount: 130000,
+              note: 'Kỳ thu mới',
+            }))
+          );
+          setIsLoading(false);
+          showToast(
+            'Đã chuyển sang kỳ thu Tháng 09/2026!',
+            'info',
+            'Kỳ mới bắt đầu'
+          );
+        }, 600);
+      },
+    });
+  };
+
+  // Export Ledger
+  const handleExportLedger = () => {
+    setIsSettingsDrawerOpen(false);
+    setIsLoading(true);
+    setLoadingText('Đang trích xuất báo cáo thu chi...');
+    setTimeout(() => {
+      setIsLoading(false);
+      showToast(
+        `Đã tạo file báo cáo sổ thu chi ${community.period} (42 hộ)!`,
+        'success',
+        'Xuất sổ thành công'
+      );
+    }, 450);
   };
 
   // Filter households needing water recording
@@ -123,68 +277,107 @@ export default function App() {
     community.waterNeededCount + community.unpaidHouseholdsCount;
 
   return (
-    <div className="min-h-screen bg-[#E5E7EB] py-0 sm:py-8 px-0 sm:px-4 flex flex-col items-center justify-center font-sans antialiased">
-      {/* Visual device wrapper for authentic Professional Polish 390px mobile presentation */}
-      <main
-        id="truong-thon-mobile-app"
-        className="w-full max-w-[390px] min-h-screen sm:min-h-[740px] sm:max-h-[820px] bg-white text-slate-900 sm:rounded-[48px] shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] overflow-hidden relative flex flex-col border-0 sm:border-[10px] sm:border-slate-900"
-      >
-        {/* Status Bar Area */}
-        <div className="flex justify-between items-center px-8 pt-4 pb-2 bg-white z-20 select-none">
-          <span className="text-xs font-bold text-slate-400">9:41</span>
-          <div className="flex items-center gap-1.5">
-            <div className="w-4 h-2 bg-slate-200 rounded-full" />
-            <div className="w-4 h-2 bg-slate-800 rounded-full" />
-          </div>
-        </div>
+    <div className="min-h-screen bg-white text-slate-900 font-sans antialiased flex flex-col">
+      {/* Toast Notification Stack */}
+      <ToastContainer toasts={toasts} onDismiss={handleDismissToast} />
 
-        {/* Scrollable Core Screen Content */}
-        <div className="flex-1 overflow-y-auto pb-28 select-none space-y-4">
-          {/* 1. Header with Operational Context & Brand */}
+      {/* Loading Overlay */}
+      {isLoading && <LoadingOverlay message={loadingText} />}
+
+      {/* Responsive Main Container */}
+      <main
+        id="truong-thon-app"
+        className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 md:py-8 flex-1 flex flex-col"
+      >
+        {/* Core Screen Content */}
+        <div className="flex-1 pb-24 md:pb-6 select-none space-y-5">
+          {/* 1. Header with Operational Context, Logo & Actions */}
           <Header
             communityName={community.name}
             period={community.period}
             totalNeeded={totalActionCount}
+            profile={profile}
             onPeriodClick={() => setIsPeriodModalOpen(true)}
-          />
-
-          {/* 2. Top Action Priority: CẦN LÀM (Hero Action Cards) */}
-          <UrgentActionCards
-            waterNeededCount={community.waterNeededCount}
-            waterTotal={community.totalHouseholds}
-            unpaidHouseholdsCount={community.unpaidHouseholdsCount}
-            remainingAmount={community.totalRemaining}
             onOpenWaterModal={() => setIsWaterModalOpen(true)}
-            onOpenUnpaidList={() => setIsDirectoryOpen(true)}
+            onOpenDirectory={() => setIsDirectoryOpen(true)}
+            onOpenProfile={() => setIsProfileModalOpen(true)}
+            onOpenSettings={() => setIsSettingsDrawerOpen(true)}
           />
 
-          {/* 3. Monthly Financial Summary: TIỀN THÁNG NÀY (Compact & Clear) */}
-          <MonthlyMoneyStrip
-            totalCollected={community.totalCollected}
-            totalRemaining={community.totalRemaining}
-            paidCount={community.paidHouseholdsCount}
-            unpaidCount={community.unpaidHouseholdsCount}
-            totalHouseholds={community.totalHouseholds}
-            onOpenLedger={() => setIsDirectoryOpen(true)}
-          />
+          {/* 2. Contextual Alert Banner */}
+          {showAlertBanner && (
+            <Alert
+              variant={community.waterNeededCount > 0 ? 'warning' : 'success'}
+              title={
+                community.waterNeededCount > 0
+                  ? `Nhắc nhở kỳ ${community.period}`
+                  : `Tiến độ thu chi ${community.period}`
+              }
+              onClose={() => setShowAlertBanner(false)}
+              action={
+                community.waterNeededCount > 0
+                  ? {
+                      label: `Ghi nhanh ${community.waterNeededCount} đồng hồ nước`,
+                      onClick: () => setIsWaterModalOpen(true),
+                    }
+                  : undefined
+              }
+            >
+              {community.waterNeededCount > 0
+                ? `Hiện còn ${community.waterNeededCount} hộ chưa ghi chỉ số nước sạch tháng này. Hạn chốt sổ là ngày 30.`
+                : `Toàn bộ ${community.totalHouseholds} hộ dân đã được ghi chỉ số nước đầy đủ. Tổng đã thu ${community.totalCollected.toLocaleString('vi-VN')} đ.`}
+            </Alert>
+          )}
 
-          {/* 4. Attention Household Action Cards */}
-          <AttentionHouseholds
-            households={households}
-            onSelectHousehold={(h) => setSelectedHousehold(h)}
-            onQuickCollect={(h, e) => {
-              e.stopPropagation();
-              handleMarkPaid(h.id);
-            }}
-            onQuickRemind={(h, e) => {
-              e.stopPropagation();
-              setRemindingHousehold(h);
-            }}
-            onOpenWaterModal={() => setIsWaterModalOpen(true)}
-          />
+          {/* Responsive Layout Grid:
+              - Mobile: Natural vertical rhythm
+              - Tablet/Desktop: 2-column layout (Primary tasks on left, Attention list on right)
+          */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            {/* Primary Action Column (Left on desktop) */}
+            <div className="md:col-span-7 space-y-5">
+              {/* Top Action Priority: CẦN LÀM */}
+              <UrgentActionCards
+                waterNeededCount={community.waterNeededCount}
+                waterTotal={community.totalHouseholds}
+                unpaidHouseholdsCount={community.unpaidHouseholdsCount}
+                remainingAmount={community.totalRemaining}
+                onOpenWaterModal={() => setIsWaterModalOpen(true)}
+                onOpenUnpaidList={() => setIsDirectoryOpen(true)}
+              />
+
+              {/* Monthly Financial Summary: TIỀN THÁNG NÀY */}
+              <MonthlyMoneyStrip
+                totalCollected={community.totalCollected}
+                totalRemaining={community.totalRemaining}
+                paidCount={community.paidHouseholdsCount}
+                unpaidCount={community.unpaidHouseholdsCount}
+                totalHouseholds={community.totalHouseholds}
+                onOpenLedger={() => setIsDirectoryOpen(true)}
+              />
+            </div>
+
+            {/* Supporting Attention Column (Right on desktop) */}
+            <div className="md:col-span-5 space-y-5">
+              {/* Attention Household Action Cards */}
+              <AttentionHouseholds
+                households={households}
+                onSelectHousehold={(h) => setSelectedHousehold(h)}
+                onQuickCollect={(h, e) => {
+                  e.stopPropagation();
+                  handleMarkPaid(h.id);
+                }}
+                onQuickRemind={(h, e) => {
+                  e.stopPropagation();
+                  setRemindingHousehold(h);
+                }}
+                onOpenWaterModal={() => setIsWaterModalOpen(true)}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* 5. Ergonomic Minimal Bottom Bar Navigation & Quick Action */}
+        {/* Clean, Light Bottom Navigation (Mobile only) */}
         <BottomBar
           activeTab={activeTab}
           onTabChange={(tab) => {
@@ -195,9 +388,10 @@ export default function App() {
           }}
           pendingCount={totalActionCount}
           onQuickAction={() => setIsWaterModalOpen(true)}
+          onOpenSettings={() => setIsSettingsDrawerOpen(true)}
         />
 
-        {/* Interactive Overlays */}
+        {/* Interactive Overlays & Modals */}
         <WaterMeterModal
           isOpen={isWaterModalOpen}
           onClose={() => setIsWaterModalOpen(false)}
@@ -234,23 +428,45 @@ export default function App() {
           isOpen={isPeriodModalOpen}
           onClose={() => setIsPeriodModalOpen(false)}
           currentPeriod={community.period}
-          onSelectPeriod={(p) =>
-            setCommunity((prev) => ({ ...prev, period: p }))
-          }
+          onSelectPeriod={(p) => {
+            setCommunity((prev) => ({ ...prev, period: p }));
+            showToast(`Đã chuyển sang ${p}`, 'info');
+          }}
         />
 
-        {/* Toast Notification for quick actions */}
-        {toastMessage && (
-          <div className="absolute top-14 left-4 right-4 z-50 animate-in slide-in-from-top-4 duration-200">
-            <div className="bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center justify-between text-xs font-bold border border-slate-800">
-              <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-400" />
-                <span>{toastMessage}</span>
-              </div>
-            </div>
-          </div>
-        )}
+        <ProfileModal
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+          profile={profile}
+          onSaveProfile={(updated) => {
+            setProfile(updated);
+            showToast('Đã lưu thông tin Trưởng thôn!', 'success');
+          }}
+        />
+
+        {/* Off-canvas Settings Drawer */}
+        <CommunitySettingsDrawer
+          isOpen={isSettingsDrawerOpen}
+          onClose={() => setIsSettingsDrawerOpen(false)}
+          community={community}
+          profile={profile}
+          onTriggerBatchReminder={handleCollectAllPending}
+          onOpenConfirmDialog={handleRolloverPeriod}
+          onExportReport={handleExportLedger}
+        />
+
+        {/* Confirmation Dialog */}
+        <Dialog
+          isOpen={confirmDialog.isOpen}
+          onClose={() => setConfirmDialog((prev) => ({ ...prev, isOpen: false }))}
+          onConfirm={confirmDialog.onConfirm}
+          title={confirmDialog.title}
+          description={confirmDialog.description}
+          variant={confirmDialog.variant}
+          confirmLabel={confirmDialog.confirmLabel}
+        />
       </main>
     </div>
   );
 }
+

@@ -1,4 +1,12 @@
-import { CommunityContext, Household } from '../types';
+import { CommunityContext, Household, VillageHeadProfile } from '../types';
+
+export const initialProfile: VillageHeadProfile = {
+  name: 'Bác Hùng',
+  role: 'Trưởng thôn',
+  room: '101',
+  phone: '0912 888 999',
+  term: 'Nhiệm kỳ 2024 - 2026',
+};
 
 export const initialCommunity: CommunityContext = {
   name: 'Tập thể Thanh Niên Xung Kích',

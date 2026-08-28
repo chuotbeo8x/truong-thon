@@ -27,22 +27,25 @@ export const DirectorySheet: React.FC<DirectorySheetProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-[390px] rounded-t-3xl sm:rounded-3xl border border-slate-100 p-5 shadow-2xl relative max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white w-full max-w-lg sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xl relative max-h-[90vh] flex flex-col">
+        {/* Mobile Drag Handle */}
+        <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3 sm:hidden" />
+
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
-            <h3 className="font-bold text-base text-slate-900">
+            <h3 className="font-semibold text-base text-slate-900">
               Danh bạ 42 hộ sinh hoạt
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Tập thể Thanh Niên Xung Kích
             </p>
           </div>
           <button
             onClick={onClose}
             type="button"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer"
+            className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -53,10 +56,10 @@ export const DirectorySheet: React.FC<DirectorySheetProps> = ({
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Tìm theo số phòng (203...) hoặc tên..."
+            placeholder="Tìm theo số phòng hoặc tên..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-600 rounded-xl text-xs text-slate-800 outline-none placeholder:text-slate-400 transition-colors"
+            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/20 rounded-lg text-xs font-normal text-slate-900 outline-none placeholder:text-slate-400 transition-all"
           />
         </div>
 
@@ -71,33 +74,33 @@ export const DirectorySheet: React.FC<DirectorySheetProps> = ({
                   onSelectHousehold(household);
                   onClose();
                 }}
-                className="p-3 bg-white hover:bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between cursor-pointer transition-colors shadow-2xs"
+                className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200/80 rounded-lg flex items-center justify-between cursor-pointer transition-colors shadow-2xs group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center font-display">
+                  <div className="w-8 h-8 rounded-md bg-white border border-slate-200/80 text-slate-700 font-semibold text-xs flex items-center justify-center font-display">
                     {household.room}
                   </div>
                   <div>
-                    <div className="font-semibold text-sm text-slate-900">
+                    <div className="font-medium text-sm text-slate-900 group-hover:text-emerald-800 transition-colors">
                       {household.residentName}
                     </div>
-                    <div className="text-[11px] text-slate-400">
-                      {household.phone || 'Chưa có SĐT'}
+                    <div className="text-xs text-slate-400">
+                      {household.phone || 'Chưa lưu SĐT'}
                     </div>
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right shrink-0 text-xs">
                   {isPaid ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md uppercase">
-                      <CheckCircle2 className="w-3 h-3" /> Đã nộp
+                    <span className="text-emerald-700 font-medium inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Đã nộp
                     </span>
                   ) : !household.waterRecorded ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md uppercase">
-                      <Droplet className="w-3 h-3" /> Chưa ghi nước
+                    <span className="text-sky-700 font-medium inline-flex items-center gap-1">
+                      <Droplet className="w-3 h-3 fill-sky-600 text-sky-600" /> Chưa ghi nước
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md uppercase">
+                    <span className="text-slate-700 font-medium font-display tabular-nums">
                       Còn {formatCurrency(household.remainingAmount)}
                     </span>
                   )}

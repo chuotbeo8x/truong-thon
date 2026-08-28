@@ -20,48 +20,48 @@ export const UrgentActionCards: React.FC<UrgentActionCardsProps> = ({
   onOpenUnpaidList,
 }) => {
   return (
-    <section className="px-6">
+    <section>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-          Cần Làm
-        </h3>
-        <span className="text-[11px] font-semibold text-slate-400">
-          {waterNeededCount + unpaidHouseholdsCount} việc chờ xử lý
+        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          Việc cần làm
+        </h2>
+        <span className="text-xs text-slate-500">
+          {waterNeededCount + unpaidHouseholdsCount} việc
         </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Task 1: Ghi số nước */}
         {waterNeededCount > 0 ? (
-          <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex justify-between items-center shadow-sm">
+          <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center justify-between shadow-xs hover:border-slate-300 transition-all">
             <div>
-              <p className="text-sm font-semibold text-emerald-900">
-                {waterNeededCount} nhà chưa ghi nước
+              <p className="text-sm font-semibold text-slate-900">
+                {waterNeededCount} hộ chưa ghi nước
               </p>
-              <p className="text-xs text-emerald-700 mt-0.5">
-                Còn {waterTotal - waterNeededCount}/{waterTotal} hộ đã xong
+              <p className="text-xs text-slate-500 mt-0.5">
+                Đã ghi {waterTotal - waterNeededCount}/{waterTotal} hộ
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenWaterModal}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold active:scale-95 transition-transform shadow-xs cursor-pointer shrink-0"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium active:scale-95 transition-colors cursor-pointer shrink-0"
             >
-              Ghi tiếp
+              Ghi số
             </button>
           </div>
         ) : (
-          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 flex justify-between items-center">
+          <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center justify-between text-slate-600 shadow-xs">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <p className="text-xs font-semibold text-slate-700">
-                Đã chốt đủ 42/42 số nước tháng này
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <p className="text-xs font-medium text-slate-700">
+                Đã đủ {waterTotal}/{waterTotal} số nước
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenWaterModal}
-              className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline"
+              className="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
             >
               Xem lại
             </button>
@@ -70,31 +70,29 @@ export const UrgentActionCards: React.FC<UrgentActionCardsProps> = ({
 
         {/* Task 2: Tiền chưa đóng */}
         {unpaidHouseholdsCount > 0 ? (
-          <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 flex justify-between items-center shadow-sm">
+          <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center justify-between shadow-xs hover:border-slate-300 transition-all">
             <div>
-              <p className="text-sm font-semibold text-amber-900">
-                {unpaidHouseholdsCount} nhà chưa đóng tiền
+              <p className="text-sm font-semibold text-slate-900">
+                {unpaidHouseholdsCount} hộ chưa nộp tiền
               </p>
-              <p className="text-[16px] font-bold text-amber-900 font-display tabular-nums mt-0.5">
-                {formatCurrency(remainingAmount)}
+              <p className="text-xs font-medium text-slate-600 font-display tabular-nums mt-0.5">
+                Còn {formatCurrency(remainingAmount)}
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenUnpaidList}
-              className="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2 rounded-xl text-xs font-bold active:scale-95 transition-transform shadow-xs cursor-pointer shrink-0"
+              className="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium active:scale-95 transition-colors cursor-pointer shrink-0"
             >
               Xem
             </button>
           </div>
         ) : (
-          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <p className="text-xs font-semibold text-slate-700">
-                Đã thu đủ 100% tiền chung tháng này
-              </p>
-            </div>
+          <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex items-center gap-2 text-slate-600 shadow-xs">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <p className="text-xs font-medium text-slate-700">
+              Đã thu đủ 100% tiền chung
+            </p>
           </div>
         )}
       </div>

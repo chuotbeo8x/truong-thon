@@ -23,22 +23,22 @@ export const PeriodModal: React.FC<PeriodModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-[390px] rounded-t-3xl sm:rounded-3xl border border-slate-100 p-5 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white w-full max-w-lg sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xl relative">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 className="font-bold text-base text-slate-900">
+          <h3 className="font-semibold text-base text-slate-900">
             Chọn kỳ thu chi
           </h3>
           <button
             onClick={onClose}
             type="button"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer"
+            className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="mt-3 space-y-2">
+        <div className="mt-3.5 space-y-2">
           {periods.map((p) => {
             const isSelected = p.label === currentPeriod;
             return (
@@ -49,17 +49,17 @@ export const PeriodModal: React.FC<PeriodModalProps> = ({
                   onSelectPeriod(p.label);
                   onClose();
                 }}
-                className={`w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                    : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-slate-50 text-slate-800 border-slate-200/80 hover:bg-slate-100/80'
                 }`}
               >
                 <div>
-                  <div className="font-bold text-sm">{p.label}</div>
+                  <div className="font-medium text-sm">{p.label}</div>
                   <div
                     className={`text-xs mt-0.5 ${
-                      isSelected ? 'text-emerald-400' : 'text-slate-400'
+                      isSelected ? 'text-emerald-400' : 'text-slate-500'
                     }`}
                   >
                     {p.status}
