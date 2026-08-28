@@ -17,6 +17,7 @@ import { DirectorySheet } from './components/DirectorySheet';
 import { PeriodModal } from './components/PeriodModal';
 import { ProfileModal } from './components/ProfileModal';
 import { CommunitySettingsDrawer } from './components/CommunitySettingsDrawer';
+import { UISystemPlayground } from './components/UISystemPlayground';
 import { BottomBar, TabType } from './components/BottomBar';
 import {
   Alert,
@@ -40,6 +41,7 @@ export default function App() {
   const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsDrawerOpen, setIsSettingsDrawerOpen] = useState(false);
+  const [isPlaygroundOpen, setIsPlaygroundOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('home');
 
   // Loading & confirmation states
@@ -453,6 +455,17 @@ export default function App() {
           onTriggerBatchReminder={handleCollectAllPending}
           onOpenConfirmDialog={handleRolloverPeriod}
           onExportReport={handleExportLedger}
+          onOpenPlayground={() => {
+            setIsSettingsDrawerOpen(false);
+            setIsPlaygroundOpen(true);
+          }}
+        />
+
+        {/* Development UI System Playground */}
+        <UISystemPlayground
+          isOpen={isPlaygroundOpen}
+          onClose={() => setIsPlaygroundOpen(false)}
+          onShowToast={(msg, type, title) => showToast(msg, type, title)}
         />
 
         {/* Confirmation Dialog */}
