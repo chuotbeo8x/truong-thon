@@ -1,0 +1,6 @@
+{
+  "name": "Trưởng Thôn",
+  "description": "Ứng dụng gọn nhẹ cho người lo việc chung khu tập thể, xóm ngõ, chung cư mini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
