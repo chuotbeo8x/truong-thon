@@ -34,6 +34,10 @@
 | Gửi link qua Zalo | `ShareButton url text` (dùng `shareLink`, lỗi thì báo toast) | `src/features/share/share-button.tsx`, `src/lib/share.ts` |
 | Ảnh hoá đơn | `pickPhoto('camera' \| 'library')` thu nhỏ dưới 300 KB; `ReceiptPhotoPicker` trong form, `ReceiptPhotos` để xem | `src/lib/photos.ts`, `src/features/fund/receipt-photos.tsx` |
 | Ghi khi mất mạng | `sendOrKeep(item, send)`: không có mạng thì giữ trong `outbox` trên máy; `OfflineSync` (gắn ở `_layout`) có mạng thì gửi và báo "Đã gửi xong"; màn hình ghép mục chờ bằng `withPendingCollection` / `withPendingNotice` (`pending: true`) | `src/data/outbox.ts`, `src/features/offline/` |
+| Nhà xác nhận trên trang công khai | `HouseCheck` (chọn số nhà, 4 số cuối, đồng ý lần đầu) dùng chung cho "đã biết" và lấy ý kiến; database dùng chung `check_house()` | `src/features/public/house-check.tsx`, migration |
+| Chặn trước khi thêm nhà | `HouseholdNoticeGate` bọc màn thêm nhà và dán danh sách; `NoticeConfirm` (tick + nút) dùng lại ở Cài đặt tổ | `src/features/privacy/` |
+| Lượt trực | Không lưu từng lượt: `dutySchedule()` tính từ ngày đầu, chu kỳ, thứ tự số nhà; chỉ lưu lượt đã đổi và lượt đã làm | `src/core/duty.ts` |
+| Chọn nhiều số nhà (tổ trưởng) | `HouseGrid` bấm bật tắt biển số | `src/features/community/house-grid.tsx` |
 | File Excel | `buildWorkbook(sheets)` (thuần, fflate) + `saveFile(name, bytes, mime)` (web tải về, điện thoại mở menu chia sẻ) | `src/core/xlsx.ts`, `src/lib/save-file.ts`, `src/features/export/export.ts` |
 
 ## Thuật ngữ
@@ -61,3 +65,9 @@
 | Báo tận nơi | told in person | Told in person |
 | Trang các nhà thấy | public page | Public page |
 | Khoá sổ | lock | Lock |
+| Việc chung | community | Together |
+| Lấy ý kiến / Câu hỏi | poll | Question |
+| Ghi hộ (ý kiến) | vote in person | Write for them |
+| Lịch trực / Lượt | duty roster / turn | Duty rota / Turn |
+| Sổ hiếu hỉ / Việc hiếu / Việc hỉ | family events / mourning / celebration | Funerals and celebrations / Funeral / Celebration |
+| Dữ liệu của các nhà / Báo các nhà | privacy / household notice | Household data / Houses told |

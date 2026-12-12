@@ -16,6 +16,12 @@ export function formatDate(value: string | Date): string {
   return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
 }
 
+/** "2026-12-14" -> "CN, 14/12" (vi): a turn's day, with the weekday people plan around. */
+export function formatWeekdayDate(day: string): string {
+  const date = new Date(`${day.slice(0, 10)}T00:00:00`);
+  return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: '2-digit', month: '2-digit' }).format(date);
+}
+
 export function formatTime(value: string | Date): string {
   const date = typeof value === 'string' ? new Date(value) : value;
   return new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(date);

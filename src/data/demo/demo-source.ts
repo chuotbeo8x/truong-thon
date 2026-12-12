@@ -5,6 +5,7 @@ import {
   collectionSchema,
   contributedHouseNumbers,
   expenseSchema,
+  familyEventSchema,
   fundAccountSchema,
   groupSchema,
   householdSchema,
@@ -17,26 +18,36 @@ import {
   nextFreeHouseNo,
   noticeSchema,
   paymentSchema,
+  pollIsOpen,
+  pollResultsPublic,
+  pollSchema,
+  rosterSchema,
   sortByHouseNumber,
   summarizeFund,
+  tallyVotes,
   type Action,
   type MeterReadingRow,
 } from '@/core';
+import { todayIso } from '@/lib/dates';
 import { logger } from '@/lib/logger';
 import { storage } from '@/lib/storage';
 
 import type { DataSource } from '../source';
 import type {
+  AckResult,
   DeletedGroup,
   Group,
   HouseholdRow,
   LeadershipOffer,
   NoticeSummary,
+  PollSummary,
   PublicCollection,
   PublicPage,
+  PublicPoll,
+  PublicRoster,
 } from '../types';
 
-import { DEMO_ME, DEMO_VERSION, createSeed, type DemoGroup, type DemoState } from './seed';
+import { DEMO_ME, DEMO_VERSION, createSeed, type DemoGroup, type DemoPoll, type DemoState } from './seed';
 
 const STORAGE_KEY = 'tt.demo';
 /** A short wait so loading states show the way they will with a real connection. */
@@ -102,9 +113,84 @@ export function createDemoSource(): DataSource {
     return g.notices.find((n) => n.id === noticeId) ?? fail('not_found');
   }
 
+  function poll(g: DemoGroup, pollId: string) {
+    return g.polls.find((p) => p.id === pollId) ?? fail('not_found');
+  }
+
+  function roster(g: DemoGroup, rosterId: string) {
+    return g.rosters.find((r) => r.id === rosterId) ?? fail('not_found');
+  }
+
+  function pollSummary(g: DemoGroup, { votes, ...p }: DemoPoll): PollSummary {
+    return {
+      ...p,
+      open: pollIsOpen(p, todayIso()),
+      counts: tallyVotes(p.options.length, votes),
+      voteCount: votes.length,
+      householdCount: g.households.length,
+    };
+  }
+
+  function publicPoll(g: DemoGroup, p: DemoPoll): PublicPoll {
+    const { counts, ...summary } = pollSummary(g, p);
+    return { ...summary, counts: pollResultsPublic(p, todayIso()) ? counts : null };
+  }
+
+  function publicRoster(g: DemoGroup, r: DemoGroup['rosters'][number]): PublicRoster {
+    const { id, name, startOn, everyWeeks, housesPerTurn, changes, done } = r;
+    const order = sortByHouseNumber(g.households)
+      .filter((h) => !r.skipIds.includes(h.id))
+      .map(({ id: houseId, houseNo }) => ({ id: houseId, houseNo }));
+    return { id, name, startOn, everyWeeks, housesPerTurn, order, changes, done };
+  }
+
+  /**
+   * The 4-digit check a household passes on the public page, shared by "đã đọc" and polls.
+   * Returns null when the house is confirmed (and has agreed to the consent text).
+   */
+  async function checkHouse(
+    s: DemoState,
+    household: HouseholdRow,
+    lastFour: string,
+    consent: boolean,
+  ): Promise<AckResult | null> {
+    const now = new Date();
+    const tries = (s.failedTries[household.id] ?? []).map((at) => new Date(at));
+    const lockedUntil = ackLockedUntil(tries, now);
+    if (lockedUntil) return { status: 'locked', until: lockedUntil.toISOString() };
+    if (!household.phone && !household.proxyPhone) return { status: 'noPhone' };
+    if (!matchesLastFour(lastFour, [household.phone, household.proxyPhone])) {
+      s.failedTries[household.id] = [...(s.failedTries[household.id] ?? []), now.toISOString()];
+      await save();
+      const nowLocked = ackLockedUntil(
+        s.failedTries[household.id]!.map((at) => new Date(at)),
+        now,
+      );
+      return nowLocked ? { status: 'locked', until: nowLocked.toISOString() } : { status: 'wrong' };
+    }
+    if (!s.consented.includes(household.id)) {
+      if (!consent) return { status: 'needsConsent' };
+      s.consented.push(household.id);
+    }
+    delete s.failedTries[household.id];
+    return null;
+  }
+
   function toGroup(g: DemoGroup): Group {
-    const { id, slug, name, area, code, bankBin, accountNo, accountName, role } = g;
-    return { id, slug, name, area, code, bankBin, accountNo, accountName, role, householdCount: g.households.length };
+    const { id, slug, name, area, code, bankBin, accountNo, accountName, role, householdNotice } = g;
+    return {
+      id,
+      slug,
+      name,
+      area,
+      code,
+      bankBin,
+      accountNo,
+      accountName,
+      role,
+      householdCount: g.households.length,
+      householdNotice,
+    };
   }
 
   function noticeSummaries(g: DemoGroup): NoticeSummary[] {
@@ -206,6 +292,7 @@ export function createDemoSource(): DataSource {
         deletedAt: null,
         leaderName: DEMO_ME,
         leadershipOffer: null,
+        householdNotice: null,
         helperInvites: [],
         meterTemplates: [],
         households: [],
@@ -213,6 +300,9 @@ export function createDemoSource(): DataSource {
         expenses: [],
         notices: [],
         helpers: [],
+        polls: [],
+        rosters: [],
+        familyEvents: [],
       };
       s.groups.push(created);
       await save();
@@ -222,6 +312,13 @@ export function createDemoSource(): DataSource {
       const g = group(await load(), groupId);
       allow(g, 'group.edit');
       Object.assign(g, groupSchema.parse(input));
+      await save();
+    },
+    async confirmHouseholdNotice(groupId) {
+      const g = group(await load(), groupId);
+      allow(g, 'group.edit');
+      // Kept as first confirmed: who and when cannot be rewritten later.
+      g.householdNotice ??= { at: new Date().toISOString(), byName: DEMO_ME };
       await save();
     },
     async updateFundAccount(groupId, input) {
@@ -359,6 +456,7 @@ export function createDemoSource(): DataSource {
         await save();
         return { ...existing };
       }
+      if (!g.householdNotice) fail('household_notice_needed');
       if (g.households.length >= LIMITS.householdsPerGroup) fail('limit_households');
       const created = { id: newId(s, 'h'), ...value };
       g.households.push(created);
@@ -375,6 +473,9 @@ export function createDemoSource(): DataSource {
         c.exemptIds = c.exemptIds.filter((id) => id !== householdId);
         for (const r of c.meter?.readings ?? []) if (r.householdId === householdId) r.householdId = null;
       }
+      for (const p of g.polls) for (const v of p.votes) if (v.householdId === householdId) v.householdId = null;
+      for (const r of g.rosters) r.skipIds = r.skipIds.filter((id) => id !== householdId);
+      for (const e of g.familyEvents) if (e.householdId === householdId) e.householdId = null;
       await save();
     },
     async restoreHousehold(groupId, household) {
@@ -386,12 +487,17 @@ export function createDemoSource(): DataSource {
         for (const r of c.meter?.readings ?? [])
           if (r.householdId === null && r.houseNo === household.houseNo) r.householdId = household.id;
       }
+      for (const p of g.polls)
+        for (const v of p.votes) if (v.householdId === null && v.houseNo === household.houseNo) v.householdId = household.id;
+      for (const e of g.familyEvents)
+        if (e.householdId === null && e.houseNo === household.houseNo) e.householdId = household.id;
       await save();
     },
     async importHouseholds(groupId, items) {
       const s = await load();
       const g = group(s, groupId);
       allow(g, 'household.create');
+      if (!g.householdNotice) fail('household_notice_needed');
       let added = 0;
       for (const item of items) {
         const existing = g.households.find((h) => houseNumberKey(h.houseNo) === houseNumberKey(item.houseNo));
@@ -668,6 +774,8 @@ export function createDemoSource(): DataSource {
           .map((c) => publicCollection(g, c)),
         expenses: [...g.expenses].sort((a, b) => b.spentOn.localeCompare(a.spentOn)),
         fund: summarizeFund(payments, g.expenses),
+        polls: [...g.polls].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((p) => publicPoll(g, p)),
+        rosters: [...g.rosters].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((r) => publicRoster(g, r)),
       };
       return page;
     },
@@ -683,30 +791,177 @@ export function createDemoSource(): DataSource {
       const g = bySlug(s, slug);
       const n = notice(g, noticeId);
       const household = g.households.find((h) => h.id === householdId) ?? fail('not_found');
-      const now = new Date();
-      const tries = (s.failedTries[householdId] ?? []).map((at) => new Date(at));
-      const lockedUntil = ackLockedUntil(tries, now);
-      if (lockedUntil) return { status: 'locked', until: lockedUntil.toISOString() };
-      if (!household.phone && !household.proxyPhone) return { status: 'noPhone' };
-      if (!matchesLastFour(lastFour, [household.phone, household.proxyPhone])) {
-        s.failedTries[householdId] = [...(s.failedTries[householdId] ?? []), now.toISOString()];
-        await save();
-        const nowLocked = ackLockedUntil(
-          s.failedTries[householdId].map((at) => new Date(at)),
-          now,
-        );
-        return nowLocked ? { status: 'locked', until: nowLocked.toISOString() } : { status: 'wrong' };
-      }
-      if (!s.consented.includes(householdId)) {
-        if (!consent) return { status: 'needsConsent' };
-        s.consented.push(householdId);
-      }
+      const problem = await checkHouse(s, household, lastFour, consent);
+      if (problem) return problem;
       if (!n.acks.some((a) => a.householdId === householdId)) {
-        n.acks.push({ householdId, at: now.toISOString(), inPerson: false });
+        n.acks.push({ householdId, at: new Date().toISOString(), inPerson: false });
       }
-      delete s.failedTries[householdId];
       await save();
       return { status: 'ok', houseNo: household.houseNo };
+    },
+    async votePoll(slug, pollId, householdId, option, lastFour, consent) {
+      const s = await load();
+      const g = bySlug(s, slug);
+      const p = poll(g, pollId);
+      if (!pollIsOpen(p, todayIso())) return { status: 'closed' };
+      if (!Number.isInteger(option) || option < 0 || option >= p.options.length) fail('invalid_input');
+      const household = g.households.find((h) => h.id === householdId) ?? fail('not_found');
+      const problem = await checkHouse(s, household, lastFour, consent);
+      if (problem) return problem;
+      p.votes = p.votes.filter((v) => v.householdId !== householdId);
+      p.votes.push({ householdId, houseNo: household.houseNo, option, at: new Date().toISOString(), inPerson: false });
+      await save();
+      return { status: 'ok', houseNo: household.houseNo };
+    },
+
+    async listPolls(groupId) {
+      const g = group(await load(), groupId);
+      return [...g.polls].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((p) => pollSummary(g, p));
+    },
+    async getPoll(groupId, pollId) {
+      const g = group(await load(), groupId);
+      const p = poll(g, pollId);
+      return { poll: pollSummary(g, p), votes: [...p.votes] };
+    },
+    async createPoll(groupId, input) {
+      const s = await load();
+      const g = group(s, groupId);
+      allow(g, 'poll.create');
+      const id = newId(s, 'q');
+      g.polls.push({ id, ...pollSchema.parse(input), closedAt: null, createdAt: new Date().toISOString(), votes: [] });
+      await save();
+      return id;
+    },
+    async setPollClosed(groupId, pollId, closed) {
+      const g = group(await load(), groupId);
+      allow(g, 'poll.manage');
+      const p = poll(g, pollId);
+      p.closedAt = closed ? new Date().toISOString() : null;
+      // Opening a poll whose last day has passed also lifts the last day.
+      if (!closed && p.closesOn && p.closesOn < todayIso()) p.closesOn = null;
+      await save();
+    },
+    async recordVoteInPerson(groupId, pollId, householdId, option) {
+      const g = group(await load(), groupId);
+      allow(g, 'poll.manage');
+      const p = poll(g, pollId);
+      const household = g.households.find((h) => h.id === householdId) ?? fail('not_found');
+      if (option !== null && (!Number.isInteger(option) || option < 0 || option >= p.options.length)) fail('invalid_input');
+      p.votes = p.votes.filter((v) => v.householdId !== householdId);
+      if (option !== null) {
+        p.votes.push({ householdId, houseNo: household.houseNo, option, at: new Date().toISOString(), inPerson: true });
+      }
+      await save();
+    },
+    async deletePoll(groupId, pollId) {
+      const g = group(await load(), groupId);
+      allow(g, 'poll.delete');
+      poll(g, pollId);
+      g.polls = g.polls.filter((p) => p.id !== pollId);
+      await save();
+    },
+
+    async listRosters(groupId) {
+      const g = group(await load(), groupId);
+      return [...g.rosters].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    async saveRoster(groupId, rosterId, input) {
+      const s = await load();
+      const g = group(s, groupId);
+      allow(g, 'duty.manage');
+      const value = rosterSchema.parse(input);
+      if (rosterId) {
+        Object.assign(roster(g, rosterId), value);
+        await save();
+        return rosterId;
+      }
+      if (g.rosters.length >= LIMITS.rostersPerGroup) fail('limit_rosters');
+      const id = newId(s, 'r');
+      g.rosters.push({ id, ...value, changes: [], done: [], createdAt: new Date().toISOString() });
+      await save();
+      return id;
+    },
+    async changeDutyTurn(groupId, rosterId, on, householdIds) {
+      const g = group(await load(), groupId);
+      allow(g, 'duty.manage');
+      const r = roster(g, rosterId);
+      r.changes = r.changes.filter((c) => c.on !== on);
+      if (householdIds) {
+        if (householdIds.length === 0 || householdIds.length > LIMITS.housesPerTurnMax) fail('invalid_input');
+        r.changes.push({ on, householdIds: [...householdIds] });
+      }
+      await save();
+    },
+    async setDutyDone(groupId, rosterId, on, householdIds) {
+      const g = group(await load(), groupId);
+      allow(g, 'duty.manage');
+      const r = roster(g, rosterId);
+      r.done = r.done.filter((d) => d.on !== on);
+      if (householdIds) r.done.push({ on, householdIds: [...householdIds] });
+      await save();
+    },
+    async deleteRoster(groupId, rosterId) {
+      const g = group(await load(), groupId);
+      allow(g, 'duty.delete');
+      g.rosters = g.rosters.filter((r) => r.id !== rosterId);
+      await save();
+    },
+    async restoreRoster(groupId, value) {
+      const g = group(await load(), groupId);
+      allow(g, 'duty.delete');
+      if (!g.rosters.some((r) => r.id === value.id)) g.rosters.push(value);
+      await save();
+    },
+
+    async listFamilyEvents(groupId) {
+      const g = group(await load(), groupId);
+      return [...g.familyEvents].sort(
+        (a, b) => b.happenedOn.localeCompare(a.happenedOn) || b.createdAt.localeCompare(a.createdAt),
+      );
+    },
+    async createFamilyEvent(groupId, input, expenseNote) {
+      const s = await load();
+      const g = group(s, groupId);
+      allow(g, 'family.record');
+      const { fromFund, ...value } = familyEventSchema.parse(input);
+      const household = g.households.find((h) => h.id === value.householdId) ?? fail('not_found');
+      let expenseId: string | null = null;
+      if (fromFund && value.amount !== null) {
+        allow(g, 'expense.record');
+        expenseId = newId(s, 'e');
+        g.expenses.push({
+          id: expenseId,
+          ...expenseSchema.parse({ amount: value.amount, note: expenseNote, spentOn: value.happenedOn }),
+          photos: [],
+        });
+      }
+      const id = newId(s, 'f');
+      g.familyEvents.push({
+        id,
+        ...value,
+        houseNo: household.houseNo,
+        expenseId,
+        createdAt: new Date().toISOString(),
+      });
+      await save();
+      return id;
+    },
+    async deleteFamilyEvent(groupId, eventId) {
+      const g = group(await load(), groupId);
+      allow(g, 'family.delete');
+      const event = g.familyEvents.find((e) => e.id === eventId) ?? fail('not_found');
+      const expense = g.expenses.find((e) => e.id === event.expenseId) ?? null;
+      g.familyEvents = g.familyEvents.filter((e) => e.id !== eventId);
+      if (expense) g.expenses = g.expenses.filter((e) => e.id !== expense.id);
+      await save();
+      return { event, expense };
+    },
+    async restoreFamilyEvent(groupId, { event, expense }) {
+      const g = group(await load(), groupId);
+      allow(g, 'family.delete');
+      if (!g.familyEvents.some((e) => e.id === event.id)) g.familyEvents.push(event);
+      if (expense && !g.expenses.some((e) => e.id === expense.id)) g.expenses.push(expense);
+      await save();
     },
 
     async resetSample() {

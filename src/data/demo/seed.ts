@@ -1,15 +1,20 @@
-import { computeMeterBill, type MeterCharge, type Role } from '@/core';
+import { addDays, computeMeterBill, rotationFor, sortByHouseNumber, weekdayOf, type MeterCharge, type Role } from '@/core';
 
 import type {
   Ack,
   Collection,
+  DutyRoster,
   Expense,
+  FamilyEvent,
   Helper,
+  HouseholdNotice,
   HouseholdRow,
   LeadershipOffer,
   MeterTemplate,
   Notice,
   Payment,
+  Poll,
+  PollVote,
 } from '../types';
 import { SAMPLE_RECEIPT } from './sample-receipt';
 
@@ -33,6 +38,7 @@ export interface DemoGroup {
   /** Name shown as leader once the leader role has been handed over. */
   leaderName: string;
   leadershipOffer: LeadershipOffer | null;
+  householdNotice: HouseholdNotice | null;
   /** Helper invite links not used yet. */
   helperInvites: { token: string; expiresAt: string }[];
   meterTemplates: MeterTemplate[];
@@ -41,7 +47,12 @@ export interface DemoGroup {
   expenses: Expense[];
   notices: (Notice & { acks: Ack[] })[];
   helpers: Helper[];
+  polls: DemoPoll[];
+  rosters: DutyRoster[];
+  familyEvents: FamilyEvent[];
 }
+
+export type DemoPoll = Poll & { votes: PollVote[] };
 
 /** A payment plus the id the phone made for it, so an offline retry is saved once. */
 export type DemoPayment = Payment & { clientId?: string };
@@ -57,7 +68,7 @@ export interface DemoState {
   nextId: number;
 }
 
-export const DEMO_VERSION = 5;
+export const DEMO_VERSION = 7;
 
 /** The person trying the sample: the sample group's leader. */
 export const DEMO_ME = 'Anh Tùng';
@@ -164,6 +175,7 @@ export function createSeed(now: Date = new Date()): DemoState {
   ];
 
   const water = sampleWater(households, now, day, at);
+  const shared = sampleShared(households, day, at);
 
   return {
     version: DEMO_VERSION,
@@ -185,6 +197,7 @@ export function createSeed(now: Date = new Date()): DemoState {
         deletedAt: null,
         leaderName: DEMO_ME,
         leadershipOffer: null,
+        householdNotice: { at: at(-30, 20), byName: DEMO_ME },
         helperInvites: [],
         meterTemplates: [water.template],
         households,
@@ -234,7 +247,11 @@ export function createSeed(now: Date = new Date()): DemoState {
             photos: [SAMPLE_RECEIPT],
           },
           { id: 'e3', amount: 60_000, note: 'In thông báo họp tổ', spentOn: day(-2), photos: [] },
+          ...shared.expenses,
         ],
+        polls: shared.polls,
+        rosters: shared.rosters,
+        familyEvents: shared.familyEvents,
         notices: [
           {
             id: 'n1',
@@ -408,4 +425,106 @@ function sampleWater(
       },
     ],
   };
+}
+
+/** A poll still open, one closed, a hallway roster and a few entries in the book of hiếu hỉ. */
+function sampleShared(
+  households: HouseholdRow[],
+  day: (offset: number) => string,
+  at: (offset: number, hour: number, minute?: number) => string,
+): Pick<DemoGroup, 'polls' | 'rosters' | 'familyEvents'> & { expenses: Expense[] } {
+  const house = (id: string) => households.find((h) => h.id === id)!;
+  const vote = (householdId: string, option: number, offset: number, inPerson = false): PollVote => ({
+    householdId,
+    houseNo: house(householdId).houseNo,
+    option,
+    at: at(offset, 20, Number(householdId.slice(1)) * 2),
+    inPerson,
+  });
+
+  const camera: DemoPoll = {
+    id: 'q1',
+    question: 'Lắp camera ở cổng khu tập thể, mỗi nhà góp 150.000 đồng?',
+    note: 'Camera ghi hình cổng chính và chỗ để xe. Tổ đã hỏi giá, khoảng 3,5 triệu đồng cả công lắp.',
+    options: ['Đồng ý', 'Không đồng ý'],
+    closesOn: day(7),
+    closedAt: null,
+    showResults: false,
+    createdAt: at(-2, 19, 0),
+    votes: [
+      ...['h1', 'h2', 'h3', 'h8', 'h9', 'h12', 'h15', 'h20'].map((id) => vote(id, 0, -2)),
+      ...['h4', 'h11', 'h19'].map((id) => vote(id, 1, -1)),
+      vote('h6', 0, -1, true),
+    ],
+  };
+  const rubbish: DemoPoll = {
+    id: 'q2',
+    question: 'Xe rác buổi tối nên đến lúc mấy giờ?',
+    note: '',
+    options: ['18:00', '19:00', '20:00'],
+    closesOn: day(-5),
+    closedAt: null,
+    showResults: true,
+    createdAt: at(-14, 8, 30),
+    votes: households.slice(0, 18).map((h, index) => vote(h.id, index % 5 === 0 ? 0 : index % 3 === 0 ? 2 : 1, -12)),
+  };
+
+  // Sunday turns, two houses each, starting three Sundays ago. House 18 (Lương Văn Tuấn) is left out.
+  const threeWeeksAgo = day(-21);
+  const startOn = addDays(threeWeeksAgo, -weekdayOf(threeWeeksAgo));
+  const skipIds = ['h19'];
+  const order = sortByHouseNumber(households.filter((h) => !skipIds.includes(h.id))).map((h) => h.id);
+  const hallway: DutyRoster = {
+    id: 'r1',
+    name: 'Trực vệ sinh hành lang',
+    startOn,
+    everyWeeks: 1,
+    housesPerTurn: 2,
+    skipIds,
+    changes: [{ on: addDays(startOn, 35), householdIds: ['h13', 'h14'] }],
+    done: [0, 1, 2].map((index) => ({ on: addDays(startOn, index * 7), householdIds: rotationFor(order, index, 2) })),
+    createdAt: at(-22, 9, 0),
+  };
+
+  const expenses: Expense[] = [
+    { id: 'e4', amount: 500_000, note: 'Mừng nhà số 9', spentOn: day(-15), photos: [] },
+    { id: 'e5', amount: 500_000, note: 'Viếng nhà số 16', spentOn: day(-40), photos: [] },
+  ];
+  const familyEvents: FamilyEvent[] = [
+    {
+      id: 'f1',
+      kind: 'celebration',
+      householdId: 'h10',
+      houseNo: '9',
+      happenedOn: day(-15),
+      note: 'Đám cưới con trai',
+      amount: 500_000,
+      expenseId: 'e4',
+      createdAt: at(-15, 21, 0),
+    },
+    {
+      id: 'f2',
+      kind: 'mourning',
+      householdId: 'h17',
+      houseNo: '16',
+      happenedOn: day(-40),
+      note: 'Viếng cụ bà',
+      amount: 500_000,
+      expenseId: 'e5',
+      createdAt: at(-40, 18, 0),
+    },
+    {
+      id: 'f3',
+      kind: 'celebration',
+      householdId: 'h5',
+      houseNo: '4',
+      happenedOn: day(-60),
+      note: 'Mừng thọ cụ ông 80 tuổi',
+      amount: 300_000,
+      expenseId: null,
+      createdAt: at(-60, 10, 0),
+    },
+  ];
+
+  return { polls: [camera, rubbish], rosters: [hallway], familyEvents, expenses };
 }

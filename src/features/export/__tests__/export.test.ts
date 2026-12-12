@@ -17,6 +17,7 @@ const group = {
   accountName: '',
   role: 'leader',
   householdCount: 3,
+  householdNotice: null,
 } as Group;
 const households: HouseholdRow[] = [
   { id: 'h2', houseNo: '10', name: 'Bà Lan', phone: null, proxyPhone: null, note: '' },

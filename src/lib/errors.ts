@@ -11,6 +11,8 @@ export type AppErrorKey =
   | 'limitGroups'
   | 'limitPhotos'
   | 'limitMeterTemplates'
+  | 'limitRosters'
+  | 'householdNoticeNeeded'
   | 'notAHelper'
   | 'invitationInvalid'
   | 'confirmNameMismatch'
@@ -36,6 +38,9 @@ const DATABASE_CODES: Record<string, AppErrorKey> = {
   limit_groups: 'limitGroups',
   limit_photos: 'limitPhotos',
   limit_meter_templates: 'limitMeterTemplates',
+  limit_rosters: 'limitRosters',
+  household_notice_needed: 'householdNoticeNeeded',
+  invalid_input: 'invalidInput',
   not_a_helper: 'notAHelper',
   invitation_invalid: 'invitationInvalid',
   confirm_name_mismatch: 'confirmNameMismatch',

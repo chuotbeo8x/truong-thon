@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { HandCoins, Megaphone, Receipt } from '@/components/ui/icons';
+import { HandCoins, Megaphone, Receipt, ShieldCheck } from '@/components/ui/icons';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -15,13 +16,16 @@ import {
   Separator,
   Text,
 } from '@/components/ui';
-import type { PublicPage } from '@/data';
+import { sortByHouseNumber } from '@/core';
+import type { PublicPage, PublicRoster } from '@/data';
+import { PollCard, RosterCard } from '@/features/community/cards';
+import { useDutySchedule } from '@/features/community/duty';
 import { CollectionLineText } from '@/features/public/collection-line-text';
 import { FundSummary } from '@/features/fund/fund-summary';
 import { ReceiptPhotos } from '@/features/fund/receipt-photos';
 import { NoticeCard } from '@/features/notices/notice-card';
 import { DemoBanner } from '@/features/public/demo-banner';
-import { usePublicPage } from '@/features/public/public';
+import { usePublicHouses, usePublicPage } from '@/features/public/public';
 import { formatDate, formatMoney } from '@/lib/format';
 
 /** What every household sees, with no sign-in: notices first, then where the group's money went. */
@@ -33,8 +37,9 @@ export default function PublicGroupScreen() {
 
 function PublicBody({ page }: { page: PublicPage }) {
   const { t } = useTranslation();
-  const { group, notices, collections, expenses, fund } = page;
-  const nothing = notices.length === 0 && collections.length === 0 && expenses.length === 0;
+  const { group, notices, collections, expenses, fund, polls, rosters } = page;
+  const nothing =
+    notices.length === 0 && collections.length === 0 && expenses.length === 0 && polls.length === 0 && rosters.length === 0;
   return (
     <Screen brand title={group.name} eyebrow={group.area || undefined}>
       <DemoBanner />
@@ -51,6 +56,26 @@ function PublicBody({ page }: { page: PublicPage }) {
                 router.push({ pathname: '/t/[slug]/n/[noticeId]', params: { slug: group.slug, noticeId: n.id } })
               }
             />
+          ))}
+        </Section>
+      ) : null}
+
+      {polls.length > 0 ? (
+        <Section title={t('public.polls')}>
+          {polls.map((p) => (
+            <PollCard
+              key={p.id}
+              poll={p}
+              onPress={() => router.push({ pathname: '/t/[slug]/p/[pollId]', params: { slug: group.slug, pollId: p.id } })}
+            />
+          ))}
+        </Section>
+      ) : null}
+
+      {rosters.length > 0 ? (
+        <Section title={t('public.rosters')}>
+          {rosters.map((r) => (
+            <PublicRosterCard key={r.id} slug={group.slug} roster={r} />
           ))}
         </Section>
       ) : null}
@@ -107,6 +132,27 @@ function PublicBody({ page }: { page: PublicPage }) {
           </ListGroup>
         </Section>
       ) : null}
+
+      <ListGroup>
+        <ListItem
+          icon={ShieldCheck}
+          title={t('privacy.title')}
+          subtitle={t('privacy.link')}
+          onPress={() => router.push({ pathname: '/t/[slug]/du-lieu', params: { slug: group.slug } })}
+        />
+      </ListGroup>
     </Screen>
   );
+}
+
+/** A roster as households see it: the next turn, then two more. */
+function PublicRosterCard({ slug, roster }: { slug: string; roster: PublicRoster }) {
+  // A changed turn can name a house left out of the rota, so look numbers up among all houses.
+  const houses = usePublicHouses(slug);
+  const order = useMemo(() => sortByHouseNumber(roster.order).map((h) => h.id), [roster.order]);
+  const { upcoming } = useDutySchedule(roster, order, { past: 0, upcoming: 3 });
+  const houseNos = (ids: readonly string[]) =>
+    ids.map((id) => (houses.data ?? roster.order).find((h) => h.id === id)?.houseNo).filter((n): n is string => !!n);
+  const [next, ...later] = upcoming.map((turn) => ({ on: turn.on, houseNos: houseNos(turn.householdIds) }));
+  return <RosterCard roster={roster} next={next ?? null} later={later} />;
 }

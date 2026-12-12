@@ -25,6 +25,9 @@ module.exports = {
         income: color('kind-income'),
         expense: color('kind-expense'),
         group: color('kind-group'),
+        poll: color('kind-poll'),
+        duty: color('kind-duty'),
+        family: color('kind-family'),
       },
     },
     fontSize: {

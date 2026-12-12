@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { Icon } from './icon';
 
 /** What a tile stands for. Each kind has its own colour so lists can be told apart at a glance. */
-export type TileKind = 'default' | 'notice' | 'income' | 'expense' | 'group' | 'danger';
+export type TileKind = 'default' | 'notice' | 'income' | 'expense' | 'group' | 'poll' | 'duty' | 'family' | 'danger';
 
 // Written out in full so Tailwind finds every class.
 const KIND_CLASSES: Record<TileKind, { tile: string; icon: string }> = {
@@ -15,6 +15,9 @@ const KIND_CLASSES: Record<TileKind, { tile: string; icon: string }> = {
   income: { tile: 'bg-kind-income/15', icon: 'text-kind-income' },
   expense: { tile: 'bg-kind-expense/15', icon: 'text-kind-expense' },
   group: { tile: 'bg-kind-group/15', icon: 'text-kind-group' },
+  poll: { tile: 'bg-kind-poll/15', icon: 'text-kind-poll' },
+  duty: { tile: 'bg-kind-duty/15', icon: 'text-kind-duty' },
+  family: { tile: 'bg-kind-family/15', icon: 'text-kind-family' },
   danger: { tile: 'bg-danger/10', icon: 'text-danger' },
 };
 

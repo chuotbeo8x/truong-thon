@@ -23,4 +23,13 @@ export const LIMITS = {
   meterTemplatesPerGroup: 20,
   meterUnitMax: 20,
   meterReadingMax: 99_999_999,
+  pollQuestionMax: 160,
+  pollNoteMax: 500,
+  pollOptionMax: 60,
+  pollOptionsMin: 2,
+  pollOptionsMax: 6,
+  rostersPerGroup: 10,
+  rosterNameMax: 60,
+  housesPerTurnMax: 5,
+  familyNoteMax: 100,
 } as const;

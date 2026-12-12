@@ -21,7 +21,14 @@ export type Action =
   | 'expense.delete'
   | 'helper.invite'
   | 'helper.remove'
-  | 'export.excel';
+  | 'export.excel'
+  | 'poll.create'
+  | 'poll.manage'
+  | 'poll.delete'
+  | 'duty.manage'
+  | 'duty.delete'
+  | 'family.record'
+  | 'family.delete';
 
 const HELPER_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'household.create',
@@ -33,6 +40,10 @@ const HELPER_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'notice.create',
   'payment.record',
   'expense.record',
+  'poll.create',
+  'poll.manage',
+  'duty.manage',
+  'family.record',
 ]);
 
 export function can(role: Role | null, action: Action): boolean {

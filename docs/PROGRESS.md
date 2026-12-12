@@ -9,7 +9,7 @@
 
 1. Cài Supabase trên VPS theo `deploy/vps/README.md`, chạy migration, bật đăng nhập Google.
 2. Viết nguồn dữ liệu Supabase theo `DataSource` (`src/data/source.ts`), bật đăng nhập Google thật, tắt `IS_DEMO`.
-3. Khi viết nguồn dữ liệu thật: tải ảnh hoá đơn lên bucket `receipts` (lỗi thì vẫn lưu khoản chi, ảnh chờ gửi lại); bảng `expenses` đang bắt buộc `collection_id` mà app không có, cần sửa một bên.
+3. Khi viết nguồn dữ liệu thật: tải ảnh hoá đơn lên bucket `receipts` (lỗi thì vẫn lưu khoản chi, ảnh chờ gửi lại); bảng `expenses` đang bắt buộc `collection_id` mà app không có, cần sửa một bên (khoản chi của sổ hiếu hỉ cũng vướng chỗ này).
 4. Màn kitchen-sink cho bộ component.
 5. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành.
 
@@ -26,3 +26,6 @@
 - 12/12/2026: Làm 7 việc tổ còn thiếu theo đặc tả: sửa số tiền có nhật ký, ảnh hoá đơn, gửi Zalo từng thông báo và khoản thu, ghi khi mất mạng, xuất Excel, chuyển quyền tổ trưởng, lấy lại tổ đã xoá. Bản thử cùng link.
 - 12/12/2026: Màn nhận lời mời người giúp (`/moi/[token]`): xem tên tổ, nhập tên trong tổ, bấm Vào tổ. Hàm `invitation_preview` cho người chưa vào tổ xem tên tổ; lời mời của tổ đã xoá không dùng được. 66 phép thử. Đã đẩy lên nhánh `feat/rebuild-v1`.
 - 12/12/2026: Thu theo chỉ số (tiền nước, điện chung), đặc tả `docs/features/thu-theo-chi-so.md`: cách thu thứ ba, tổ trưởng lưu khoản thu theo chỉ số (tên, đơn vị, phụ thu theo mỗi đơn vị hoặc mỗi nhà, tiền công người thu), mỗi tháng bấm một nút tạo, số cũ lấy từ tháng trước, ghi chỉ số tính tiền ngay, dư tháng này và dư cộng dồn, QR đúng số tiền từng nhà, bảng chỉ số trên trang các nhà, trang Excel riêng. Database: bảng `meter_templates`, `meter_readings`, hàm `create_meter_month`. Cách tính khớp từng nhà với bảng tháng 11 của tổ TNXK. Chưa đẩy lên GitHub.
+- 12/12/2026: Sửa lỗi "Không tìm thấy tổ" khi mở tab Quỹ, Hộ dân trên web. Đã đẩy lên nhánh `feat/rebuild-v1`.
+- 12/12/2026: Việc chung, đặc tả `docs/features/viec-chung.md`: tab mới gồm lấy ý kiến (2–6 lựa chọn, hạn trả lời, ẩn hay hiện kết quả, các nhà chọn bằng 4 số cuối, đổi ý được, ghi hộ, kết thúc và mở lại), lịch trực (mỗi 1/2/4 tuần, 1–5 nhà một lượt, bỏ nhà trống, đổi nhà một lượt, đánh dấu đã làm, trang các nhà thấy 3 lượt tới) và sổ hiếu hỉ (chỉ tổ trưởng và người giúp xem, gợi ý số tiền lần trước, chi từ quỹ ghi luôn khoản chi, xoá có hoàn tác). Database: bảng `polls`, `poll_votes`, `duty_rosters`, `family_events`, hàm `public_vote`, `check_house` dùng chung với "đã biết". Chưa đẩy lên GitHub.
+- 12/12/2026: Dữ liệu của các nhà, đặc tả `docs/features/du-lieu-cac-nha.md`: trang báo các nhà tổ lưu gì, ai xem, để làm gì, giữ bao lâu, cách xin xoá (mở từ trang của tổ, ô đồng ý lần đầu và Cài đặt tổ, gửi được qua Zalo); tổ trưởng tick xác nhận đã báo các nhà trước khi thêm nhà đầu tiên, lưu ai và lúc nào; sổ hiếu hỉ nhắc không ghi lý do mất hay bệnh tật. Chưa đẩy lên GitHub.

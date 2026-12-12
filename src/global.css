@@ -23,6 +23,9 @@
     --kind-income: 21 128 61; /* #15803D green: money collected */
     --kind-expense: 190 18 60; /* #BE123C rose: money spent */
     --kind-group: 109 40 217; /* #6D28D9 violet: groups and helpers */
+    --kind-poll: 3 105 161; /* #0369A1 sky: polls */
+    --kind-duty: 15 118 110; /* #0F766E teal: duty rosters */
+    --kind-family: 162 28 175; /* #A21CAF fuchsia: hiếu hỉ */
   }
 
   @media (prefers-color-scheme: dark) {
@@ -43,6 +46,9 @@
       --kind-income: 74 222 128;
       --kind-expense: 251 113 133;
       --kind-group: 167 139 250;
+      --kind-poll: 56 189 248;
+      --kind-duty: 45 212 191;
+      --kind-family: 232 121 249;
     }
   }
 }

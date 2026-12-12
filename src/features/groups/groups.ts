@@ -26,6 +26,10 @@ export function useUpdateGroup(groupId: string) {
   return useGroupMutation(groupId, (input: GroupInput) => data.updateGroup(groupId, input));
 }
 
+export function useConfirmHouseholdNotice(groupId: string) {
+  return useGroupMutation(groupId, () => data.confirmHouseholdNotice(groupId));
+}
+
 export function useUpdateFundAccount(groupId: string) {
   return useGroupMutation(groupId, (input: FundAccountInput) => data.updateFundAccount(groupId, input));
 }

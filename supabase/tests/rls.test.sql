@@ -36,6 +36,15 @@ select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select id as gid, slug from public.create_group('Tập thể Thanh Niên Xung Kích', 'Hà Nội', 'tnxk', '970436', '0011001234567', 'QUY TNXK', 'Tổ trưởng') \gset
 select pg_temp.check((select code from public.groups where id = :'gid') = 'TNXK', 'leader sees own group, code upper-cased');
 
+-- Households go in only after the leader confirms the households were told.
+select pg_temp.expect_error(format($q$insert into public.households (group_id, house_no) values (%L, '1')$q$, :'gid'), 'household_notice_needed');
+update public.groups set household_notice_at = '2000-01-01', household_notice_by = null where id = :'gid';
+select pg_temp.check((select household_notice_by = auth.uid() and household_notice_at > '2026-01-01' from public.groups where id = :'gid'),
+  'confirming keeps who and the real time');
+select household_notice_at as notice_at from public.groups where id = :'gid' \gset
+update public.groups set household_notice_at = null where id = :'gid';
+select pg_temp.check((select household_notice_at = :'notice_at' from public.groups where id = :'gid'), 'the confirmation cannot be taken back or rewritten');
+
 insert into public.households (group_id, house_no, name, phone, proxy_phone) values
   (:'gid', '15', 'Nguyễn Văn A', '0912345678', null),
   (:'gid', '16', 'Trần B', null, '0987650001'),
@@ -159,6 +168,62 @@ select public.public_group(:'slug') as page \gset
 select pg_temp.check((:'page'::jsonb -> 'collections' -> 0 -> 'meter' ->> 'unit') = 'khối', 'public page has the month''s unit');
 select pg_temp.check(jsonb_array_length(:'page'::jsonb -> 'collections' -> 1 -> 'meter' -> 'readings') = 2, 'public page has the readings');
 select pg_temp.check(:'page' not like '%Nguyễn%', 'meter readings carry no names');
+
+-- Việc chung. b is the leader, a a helper.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into public.households (group_id, house_no, name, phone) values (:'gid', '18', 'Phạm D', '0900001234') returning id as h18 \gset
+insert into public.polls (group_id, question, options, created_by)
+values (:'gid', 'Lắp camera đầu ngõ?', array['Đồng ý', 'Không đồng ý'], auth.uid()) returning id as qid \gset
+select pg_temp.expect_error(format($q$insert into public.polls (group_id, question, options, created_by) values (%L, 'x', array['Một'], auth.uid())$q$, :'gid'), 'polls_options_check');
+select pg_temp.expect_error(format($q$insert into public.poll_votes (group_id, poll_id, household_id, option, method, recorded_by) values (%L, %L, %L, 0, 'self', auth.uid())$q$, :'gid', :'qid', :'h18'), 'row-level security');
+insert into public.poll_votes (group_id, poll_id, household_id, option, method, recorded_by)
+values (:'gid', :'qid', :'h17', 0, 'in_person', auth.uid());
+select pg_temp.check((select house_no from public.poll_votes where poll_id = :'qid' and household_id = :'h17') = '17', 'answer in person keeps the house number');
+select pg_temp.expect_error(format($q$insert into public.poll_votes (group_id, poll_id, household_id, option, method, recorded_by) values (%L, %L, %L, 4, 'in_person', auth.uid())$q$, :'gid', :'qid', :'h18'), 'invalid_input');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from public.polls) = 0, 'stranger sees no polls');
+select pg_temp.act_as(null);
+select pg_temp.check(public.public_vote(:'slug', :'qid', :'h18', 1, '0000', true, 'v1') ->> 'status' = 'wrong', 'vote: wrong last four');
+select pg_temp.check(public.public_vote(:'slug', :'qid', :'h18', 1, '1234', false, 'v1') ->> 'status' = 'needsConsent', 'vote: first time needs consent');
+select pg_temp.check(public.public_vote(:'slug', :'qid', :'h18', 1, '1234', true, 'v1') ->> 'status' = 'ok', 'vote: right last four');
+select pg_temp.check(public.public_vote(:'slug', :'qid', :'h18', 0, '1234', true, 'v1') ->> 'status' = 'ok', 'vote: house changes its answer');
+select pg_temp.expect_error(format($q$select public.public_vote(%L, %L, %L, 7, '1234', true, 'v1')$q$, :'slug', :'qid', :'h18'), 'invalid_input');
+select public.public_group(:'slug') as page \gset
+select pg_temp.check((:'page'::jsonb -> 'polls' -> 0 ->> 'voteCount')::int = 2, 'one answer per house');
+select pg_temp.check((:'page'::jsonb -> 'polls' -> 0 -> 'counts') = 'null'::jsonb, 'totals hidden while open');
+select pg_temp.check((:'page'::jsonb -> 'polls')::text not like '%' || :'h18' || '%', 'public page does not say which house chose what');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+delete from public.polls where id = :'qid';
+select pg_temp.check((select count(*) from public.polls where id = :'qid') = 1, 'helper cannot delete a poll');
+update public.polls set closed_at = now() where id = :'qid';
+select pg_temp.act_as(null);
+select pg_temp.check(public.public_vote(:'slug', :'qid', :'h18', 1, '1234', true, 'v1') ->> 'status' = 'closed', 'closed poll takes no answers');
+select pg_temp.check((public.public_group(:'slug') -> 'polls' -> 0 -> 'counts') = '[2, 0]'::jsonb, 'totals shown once closed');
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into public.duty_rosters (group_id, name, start_on, every_weeks, houses_per_turn, skip_ids, created_by)
+values (:'gid', 'Quét ngõ', current_date, 1, 1, array[:'h17']::uuid[], auth.uid()) returning id as rid \gset
+select pg_temp.expect_error(format($q$insert into public.duty_rosters (group_id, name, start_on, every_weeks, houses_per_turn, created_by) values (%L, 'x', current_date, 3, 1, auth.uid())$q$, :'gid'), 'duty_rosters_every_weeks_check');
+update public.duty_rosters set done = jsonb_build_array(jsonb_build_object('on', current_date, 'householdIds', jsonb_build_array(:'h15'))) where id = :'rid';
+insert into public.duty_rosters (group_id, name, start_on, every_weeks, houses_per_turn, created_by)
+select :'gid', 'Lịch ' || i, current_date, 1, 1, auth.uid() from generate_series(1, 9) i;
+select pg_temp.expect_error(format($q$insert into public.duty_rosters (group_id, name, start_on, every_weeks, houses_per_turn, created_by) values (%L, 'Lịch 11', current_date, 1, 1, auth.uid())$q$, :'gid'), 'limit_rosters');
+select pg_temp.act_as(null);
+select public.public_group(:'slug') as page \gset
+select pg_temp.check((select jsonb_array_length(r -> 'order') from jsonb_array_elements(:'page'::jsonb -> 'rosters') r where r ->> 'id' = :'rid') = 2, 'rota leaves out the skipped house');
+select pg_temp.check(:'page' not like '%Lê C%', 'rota carries no names');
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into public.family_events (group_id, kind, household_id, happened_on, amount, recorded_by)
+values (:'gid', 'mourning', :'h18', current_date, 500000, auth.uid()) returning id as fid \gset
+select pg_temp.check((select house_no from public.family_events where id = :'fid') = '18', 'entry keeps the house number');
+delete from public.family_events where id = :'fid';
+select pg_temp.check((select count(*) from public.family_events) = 1, 'helper cannot delete an entry');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from public.family_events) = 0, 'stranger cannot read the book');
+select pg_temp.act_as(null);
+select pg_temp.check(public.public_group(:'slug')::text not like '%mourning%', 'the book is not on the public page');
+select pg_temp.expect_error('select count(*) from public.family_events', 'permission denied');
 
 -- Delete and restore.
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');

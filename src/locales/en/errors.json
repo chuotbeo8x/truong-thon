@@ -30,7 +30,11 @@
     "tooManyCharges": "A template can have at most 10 extra charges.",
     "reading": "A reading is a whole number, 0 or more.",
     "readingBelowPrev": "The new reading is below the old one. Please check.",
-    "prevMissing": "The old reading is needed."
+    "prevMissing": "The old reading is needed.",
+    "pollOptions": "Give 2 to 6 choices.",
+    "pollOptionsSame": "Two choices are the same.",
+    "housesPerTurn": "Each turn has 1 to 5 houses.",
+    "pickHouse": "Pick a house."
   },
   "import": {
     "missingHouseNo": "House number missing",
@@ -45,5 +49,10 @@
     "locked": "Too many wrong tries. Try again at {{time}}.",
     "noPhone": "Ask the leader to add a phone number for your house."
   },
-  "limitMeterTemplates": "A group can have at most 20 templates."
+  "limitMeterTemplates": "A group can have at most 20 templates.",
+  "limitRosters": "A group can have at most 10 duty rosters.",
+  "vote": {
+    "closed": "This question is closed and takes no more answers."
+  },
+  "householdNoticeNeeded": "The leader needs to confirm the houses were told before houses can be added."
 }

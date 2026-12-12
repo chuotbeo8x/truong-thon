@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Bell, House, Wallet } from '@/components/ui/icons';
+import { Bell, ClipboardList, House, Wallet } from '@/components/ui/icons';
 import type { LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, type ColorValue } from 'react-native';
@@ -30,6 +30,7 @@ export default function GroupTabsLayout() {
     >
       <Tabs.Screen name="notices" options={{ title: t('tabs.notices'), tabBarIcon: icon(Bell) }} />
       <Tabs.Screen name="fund" options={{ title: t('tabs.fund'), tabBarIcon: icon(Wallet) }} />
+      <Tabs.Screen name="community" options={{ title: t('tabs.community'), tabBarIcon: icon(ClipboardList) }} />
       <Tabs.Screen name="households" options={{ title: t('tabs.households'), tabBarIcon: icon(House) }} />
     </Tabs>
   );

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Crown, FileSpreadsheet, Landmark, Repeat, RotateCcw, Trash2, UserPlus } from '@/components/ui/icons';
+import { Crown, FileSpreadsheet, Landmark, Repeat, RotateCcw, ShieldCheck, Trash2, UserPlus } from '@/components/ui/icons';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +14,7 @@ import { PublicLinkCard } from '@/features/groups/public-link-card';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useErrorText } from '@/hooks/use-error-text';
 import { toAppError } from '@/lib/errors';
+import { formatDate } from '@/lib/format';
 
 export default function GroupSettingsScreen() {
   const { t } = useTranslation();
@@ -45,6 +46,7 @@ function SettingsBody({ group }: { group: Group }) {
       | '/g/[groupId]/settings/fund-account'
       | '/g/[groupId]/settings/helpers'
       | '/g/[groupId]/settings/transfer'
+      | '/g/[groupId]/settings/privacy'
       | '/g/[groupId]/settings/delete',
   ) => router.push({ pathname, params: { groupId: group.id } });
 
@@ -104,6 +106,17 @@ function SettingsBody({ group }: { group: Group }) {
             <Separator />
           </>
         ) : null}
+        <ListItem
+          icon={ShieldCheck}
+          title={t('privacy.title')}
+          subtitle={
+            group.householdNotice
+              ? t('householdNotice.doneShort', { date: formatDate(group.householdNotice.at) })
+              : t('householdNotice.notYet')
+          }
+          onPress={() => go('/g/[groupId]/settings/privacy')}
+        />
+        <Separator />
         {can(group.role, 'export.excel') ? (
           <>
             <ListItem

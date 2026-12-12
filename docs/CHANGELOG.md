@@ -16,3 +16,6 @@
 - Thu theo chỉ số (như tiền nước): lưu một lần, mỗi tháng bấm tạo, ghi số cũ số mới là ra tiền từng nhà, có phụ thu, tiền công người thu, khoản dư của tổ.
 - Lấy lại tổ đã xoá trong 30 ngày ở trang Tổ của tôi.
 - Mở link mời người giúp: thấy tên tổ, nhập tên của mình trong tổ rồi bấm Vào tổ.
+- Tab Việc chung: hỏi ý kiến các nhà (mỗi nhà chọn một câu bằng 4 số cuối điện thoại), lịch trực và dọn vệ sinh chia lượt cho từng nhà, sổ hiếu hỉ ghi việc hiếu, việc hỉ và tiền mừng, viếng.
+- Sửa lỗi mở tab Quỹ, Hộ dân trên web báo "Không tìm thấy tổ".
+- Trang "Dữ liệu của các nhà": tổ lưu gì, ai xem, để làm gì, cách xin xoá. Tổ trưởng xác nhận đã báo các nhà trước khi thêm nhà.

@@ -1,6 +1,7 @@
 import type {
   CollectionInput,
   ExpenseInput,
+  FamilyEventInput,
   FundAccountInput,
   GroupInput,
   HouseholdInput,
@@ -8,6 +9,8 @@ import type {
   MeterTemplateInput,
   NoticeInput,
   PaymentInput,
+  PollInput,
+  RosterInput,
 } from '@/core';
 
 import type {
@@ -15,7 +18,9 @@ import type {
   CollectionDetail,
   CollectionSummary,
   DeletedGroup,
+  DutyRoster,
   Expense,
+  FamilyEvent,
   Group,
   Helper,
   HouseholdRow,
@@ -26,10 +31,14 @@ import type {
   MeterTemplate,
   NoticeDetail,
   NoticeSummary,
+  PollDetail,
+  PollSummary,
   PublicCollection,
   PublicHouse,
   PublicPage,
+  RemovedFamilyEvent,
   User,
+  VoteResult,
 } from './types';
 
 /**
@@ -49,6 +58,8 @@ export interface DataSource {
   getGroup(groupId: string): Promise<Group>;
   createGroup(input: GroupInput & FundAccountInput): Promise<Group>;
   updateGroup(groupId: string, input: GroupInput): Promise<void>;
+  /** Leader confirms the households were told what the group keeps about them. Done once; households can be added after. */
+  confirmHouseholdNotice(groupId: string): Promise<void>;
   updateFundAccount(groupId: string, input: FundAccountInput): Promise<void>;
   deleteGroup(groupId: string, typedName: string): Promise<void>;
   /** Groups this leader deleted in the last 30 days, which can still be brought back. */
@@ -129,6 +140,41 @@ export interface DataSource {
     lastFour: string,
     consent: boolean,
   ): Promise<AckResult>;
+
+  // Việc chung (docs/features/viec-chung.md)
+  listPolls(groupId: string): Promise<PollSummary[]>;
+  getPoll(groupId: string, pollId: string): Promise<PollDetail>;
+  createPoll(groupId: string, input: PollInput): Promise<string>;
+  setPollClosed(groupId: string, pollId: string, closed: boolean): Promise<void>;
+  /** A house that answered in person; `option` null takes its answer away. */
+  recordVoteInPerson(groupId: string, pollId: string, householdId: string, option: number | null): Promise<void>;
+  deletePoll(groupId: string, pollId: string): Promise<void>;
+  /** A household answers on the public page, confirmed by the last 4 digits of its phone. Answering again replaces it. */
+  votePoll(
+    slug: string,
+    pollId: string,
+    householdId: string,
+    option: number,
+    lastFour: string,
+    consent: boolean,
+  ): Promise<VoteResult>;
+
+  listRosters(groupId: string): Promise<DutyRoster[]>;
+  /** Creates a roster when `rosterId` is null. Returns its id. */
+  saveRoster(groupId: string, rosterId: string | null, input: RosterInput): Promise<string>;
+  /** Puts other houses on one turn; null goes back to the plain rotation. */
+  changeDutyTurn(groupId: string, rosterId: string, on: string, householdIds: string[] | null): Promise<void>;
+  /** Marks a turn done with the houses that did it; null takes the mark away. */
+  setDutyDone(groupId: string, rosterId: string, on: string, householdIds: string[] | null): Promise<void>;
+  deleteRoster(groupId: string, rosterId: string): Promise<void>;
+  restoreRoster(groupId: string, roster: DutyRoster): Promise<void>;
+
+  listFamilyEvents(groupId: string): Promise<FamilyEvent[]>;
+  /** With `fromFund`, also writes a fund expense whose note is `expenseNote`. Returns the entry's id. */
+  createFamilyEvent(groupId: string, input: FamilyEventInput, expenseNote: string): Promise<string>;
+  /** Also deletes the fund expense written with it. Returns both, for Undo. */
+  deleteFamilyEvent(groupId: string, eventId: string): Promise<RemovedFamilyEvent>;
+  restoreFamilyEvent(groupId: string, removed: RemovedFamilyEvent): Promise<void>;
 
   /** Sample data only: puts the sample group back the way it started. */
   resetSample?(): Promise<void>;

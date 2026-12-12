@@ -29,6 +29,7 @@ describe('toAppError', () => {
       'limitGroups',
       'limitPhotos',
       'limitMeterTemplates',
+      'limitRosters',
       'notAHelper',
       'invitationInvalid',
       'confirmNameMismatch',

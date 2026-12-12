@@ -20,11 +20,20 @@ import { findConflicts, houseNumberKey, parsePastedHouseholds, type ImportRow, t
 import type { ImportItem } from '@/data';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useHouseholds, useImportHouseholds } from '@/features/households/households';
+import { HouseholdNoticeGate } from '@/features/privacy/household-notice-gate';
 import { useErrorText } from '@/hooks/use-error-text';
 import { toAppError } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
 
 export default function PasteHouseholdsScreen() {
+  return (
+    <HouseholdNoticeGate>
+      <PasteHouseholds />
+    </HouseholdNoticeGate>
+  );
+}
+
+function PasteHouseholds() {
   const { t } = useTranslation();
   const toast = useToast();
   const errorText = useErrorText();
