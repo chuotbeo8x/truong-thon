@@ -35,6 +35,7 @@ const DATABASE_CODES: Record<string, AppErrorKey> = {
   confirm_name_mismatch: 'confirmNameMismatch',
   households_house_no: 'duplicateHouseNo',
   payments_one_per_household: 'alreadyRecorded',
+  not_found: 'notFound',
 };
 
 function fromMessage(message: string): AppErrorKey | null {

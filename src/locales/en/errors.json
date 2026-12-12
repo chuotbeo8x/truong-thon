@@ -20,7 +20,10 @@
     "amountRange": "Amount must be 1,000 to 100,000,000 VND.",
     "groupCode": "Group code is 2 to 6 letters or digits.",
     "bank": "Please pick a bank.",
-    "accountNo": "That account number doesn't look right."
+    "accountNo": "That account number doesn't look right.",
+    "date": "That date isn't right. E.g. 20/12/2026.",
+    "dateTime": "The meeting date or time isn't right.",
+    "time": "That time isn't right. E.g. 19:30."
   },
   "import": {
     "missingHouseNo": "House number missing",

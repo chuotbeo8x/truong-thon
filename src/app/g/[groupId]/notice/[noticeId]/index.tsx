@@ -1,0 +1,168 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { CheckCheck } from '@/components/ui/icons';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+
+import {
+  Button,
+  Card,
+  ChoiceGroup,
+  EmptyState,
+  ListItem,
+  Progress,
+  QueryState,
+  Screen,
+  Section,
+  Separator,
+  Text,
+  useToast,
+} from '@/components/ui';
+import { can, sortByHouseNumber } from '@/core';
+import type { HouseholdRow, NoticeDetail } from '@/data';
+import { useGroup } from '@/features/groups/groups';
+import { useGroupId } from '@/features/groups/use-group-id';
+import { useHouseholds } from '@/features/households/households';
+import { MeetingLine } from '@/features/notices/notice-card';
+import { useNotice, useToldInPerson } from '@/features/notices/notices';
+import { formatDate, formatTime } from '@/lib/format';
+
+type Filter = 'notAcked' | 'acked';
+
+export default function NoticeDetailScreen() {
+  const { t } = useTranslation();
+  const groupId = useGroupId();
+  const { noticeId } = useLocalSearchParams<{ noticeId: string }>();
+  const notice = useNotice(groupId, noticeId);
+  const households = useHouseholds(groupId);
+
+  return (
+    <Screen
+      title={notice.data?.notice.title ?? t('tabs.notices')}
+      back
+      backTo={`/g/${groupId}/notices`}
+      footer={
+        notice.data?.notice.needsAck ? (
+          <Button
+            variant="secondary"
+            label={t('notice.print')}
+            onPress={() => router.push({ pathname: '/g/[groupId]/notice/[noticeId]/print', params: { groupId, noticeId } })}
+          />
+        ) : null
+      }
+    >
+      <QueryState query={notice}>
+        {(detail) => (
+          <>
+            <View className="gap-3">
+              <Text variant="caption">
+                {t('notice.postedOn', { date: formatDate(detail.notice.createdAt) })}
+                {detail.notice.editedAt
+                  ? ` · ${t('public.edited', { count: detail.notice.editCount, date: formatDate(detail.notice.editedAt) })}`
+                  : ''}
+              </Text>
+              {detail.notice.meetingAt ? <MeetingLine at={detail.notice.meetingAt} /> : null}
+              {detail.notice.body ? <Text>{detail.notice.body}</Text> : null}
+            </View>
+            {detail.notice.needsAck ? (
+              <QueryState query={households}>
+                {(rows) => <AckSection detail={detail} households={rows} />}
+              </QueryState>
+            ) : (
+              <Text variant="muted">{t('notice.noAckNeeded')}</Text>
+            )}
+          </>
+        )}
+      </QueryState>
+    </Screen>
+  );
+}
+
+function AckSection({ detail, households }: { detail: NoticeDetail; households: HouseholdRow[] }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const groupId = useGroupId();
+  const group = useGroup(groupId);
+  const told = useToldInPerson(groupId, detail.notice.id);
+  const [filter, setFilter] = useState<Filter>('notAcked');
+  const mayMark = can(group.data?.role ?? null, 'notice.create');
+
+  const { acked, notAcked } = useMemo(() => {
+    const byId = new Map(detail.acks.map((a) => [a.householdId, a]));
+    const sorted = sortByHouseNumber(households);
+    return {
+      acked: sorted.filter((h) => byId.has(h.id)).map((h) => ({ household: h, ack: byId.get(h.id)! })),
+      notAcked: sorted.filter((h) => !byId.has(h.id)),
+    };
+  }, [detail.acks, households]);
+
+  const markTold = (household: HouseholdRow) =>
+    told.mutate(
+      { householdId: household.id, told: true },
+      {
+        onSuccess: () =>
+          toast(t('notice.toldToast', { houseNo: household.houseNo }), {
+            action: { label: t('actions.undo'), onPress: () => told.mutate({ householdId: household.id, told: false }) },
+          }),
+      },
+    );
+
+  return (
+    <Section title={t('notice.ackTitle')}>
+      <Card>
+        <Text variant="money">{t('notice.ackCount', { acked: acked.length, total: households.length })}</Text>
+        <Progress value={acked.length} max={households.length} />
+      </Card>
+      <ChoiceGroup
+        label={t('notice.ackTitle')}
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'notAcked', label: t('notice.notAckedCount', { count: notAcked.length }) },
+          { value: 'acked', label: t('notice.ackedCount', { count: acked.length }) },
+        ]}
+      />
+      {filter === 'notAcked' ? (
+        notAcked.length === 0 ? (
+          <EmptyState icon={CheckCheck} message={t('notice.allAcked')} />
+        ) : (
+          <View className="rounded-lg border border-border">
+            {notAcked.map((h, index) => (
+              <View key={h.id}>
+                {index > 0 ? <Separator /> : null}
+                <ListItem
+                  title={t('household.houseNo', { houseNo: h.houseNo })}
+                  subtitle={h.name || undefined}
+                  right={
+                    mayMark ? (
+                      <Button size="sm" variant="secondary" label={t('notice.toldInPerson')} onPress={() => markTold(h)} />
+                    ) : null
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        )
+      ) : (
+        <View className="rounded-lg border border-border">
+          {acked.map(({ household: h, ack }, index) => (
+            <View key={h.id}>
+              {index > 0 ? <Separator /> : null}
+              <ListItem
+                title={t('household.houseNo', { houseNo: h.houseNo })}
+                subtitle={[
+                  h.name,
+                  ack.inPerson
+                    ? t('notice.viaInPerson')
+                    : t('notice.viaSelf', { time: formatTime(ack.at), date: formatDate(ack.at) }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+    </Section>
+  );
+}

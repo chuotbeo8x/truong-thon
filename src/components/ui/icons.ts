@@ -1,0 +1,27 @@
+/**
+ * Every icon the app uses, imported one by one so the web build carries only these few.
+ * Importing from 'lucide-react-native' itself pulls in all 1,600 icons (about 3 MB). Add new icons here.
+ */
+export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
+export { default as Bell } from 'lucide-react-native/icons/bell';
+export { default as CalendarClock } from 'lucide-react-native/icons/calendar-clock';
+export { default as Check } from 'lucide-react-native/icons/check';
+export { default as CheckCheck } from 'lucide-react-native/icons/check-check';
+export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
+export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
+export { default as House } from 'lucide-react-native/icons/house';
+export { default as Info } from 'lucide-react-native/icons/info';
+export { default as Landmark } from 'lucide-react-native/icons/landmark';
+export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as LogOut } from 'lucide-react-native/icons/log-out';
+export { default as Megaphone } from 'lucide-react-native/icons/megaphone';
+export { default as Printer } from 'lucide-react-native/icons/printer';
+export { default as Repeat } from 'lucide-react-native/icons/repeat';
+export { default as Search } from 'lucide-react-native/icons/search';
+export { default as Settings } from 'lucide-react-native/icons/settings';
+export { default as Trash2 } from 'lucide-react-native/icons/trash-2';
+export { default as TriangleAlert } from 'lucide-react-native/icons/triangle-alert';
+export { default as UserPlus } from 'lucide-react-native/icons/user-plus';
+export { default as Users } from 'lucide-react-native/icons/users';
+export { default as Wallet } from 'lucide-react-native/icons/wallet';
+export { default as X } from 'lucide-react-native/icons/x';

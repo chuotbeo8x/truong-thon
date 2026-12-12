@@ -3,13 +3,14 @@
 ## Đang dở
 
 - Chưa cài máy chủ trên VPS và chưa cấu hình đăng nhập Google: người dùng chạy theo `deploy/vps/README.md`.
+- Màn hình đang chạy trên dữ liệu mẫu (`IS_DEMO = true` trong `src/data/index.ts`).
 
 ## Việc tiếp theo
 
 1. Cài Supabase trên VPS theo `deploy/vps/README.md`, chạy migration, bật đăng nhập Google.
-2. Dựng giao diện theo ui-standard (NativeWind + React Native Reusables) và các màn: đăng nhập, tạo tổ, danh sách hộ, dán Excel, quỹ, thông báo, trang công khai.
+2. Viết nguồn dữ liệu Supabase theo `DataSource` (`src/data/source.ts`), bật đăng nhập Google thật, tắt `IS_DEMO`.
 3. Ghi khi mất mạng (hàng chờ trên máy, gửi lại bằng `client_id`).
-4. Xuất Excel, in danh sách A4, thu nhỏ ảnh hoá đơn.
+4. Xuất Excel, ảnh hoá đơn (chụp, thu nhỏ). Màn kitchen-sink cho bộ component.
 5. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành.
 
 ## Đã xong
@@ -19,3 +20,4 @@
 - 12/12/2026: Database `supabase/migrations/20261212000000_init.sql`: 12 bảng đều bật phân quyền theo dòng, trang công khai qua hàm, nhật ký sửa, khoá khoản thu, giới hạn. 28 phép thử trên Postgres (`npm run test:db`).
 - 12/12/2026: Tiếng Việt và tiếng Anh, kiểm thiếu key (`npm run check-i18n`), ESLint chặn chữ viết cứng.
 - 12/12/2026: Bộ cài máy chủ `deploy/vps/`: cấu hình đi qua Traefik, khóa cổng cơ sở dữ liệu, script tạo bảng (đã thử trên Postgres), hẹn giờ xóa tổ quá 30 ngày, sao lưu mỗi đêm giữ 14 ngày.
+- 12/12/2026: Dựng màn hình trên dữ liệu mẫu tổ TNXK: đăng nhập, danh sách tổ, tạo tổ, thông báo (viết, xem ai đã biết, báo tận nơi, in A4), hộ (thêm, sửa, xoá có hoàn tác, dán từ Excel), quỹ (khoản thu, ghi nộp, miễn thu, khoá sổ, khoản chi), cài đặt tổ (tài khoản nhận quỹ, người giúp việc, xoá tổ), trang công khai (thông báo, xác nhận bằng 4 số, mã QR nộp quỹ riêng từng nhà). Bản xem thử trên điện thoại: https://claude.ai/artifact/SdRU2PbLiFkT7SQZkf1TrB

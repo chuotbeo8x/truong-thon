@@ -20,3 +20,8 @@ export function formatTime(value: string | Date): string {
   const date = typeof value === 'string' ? new Date(value) : value;
   return new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(date);
 }
+
+/** "0912000101" -> "0912 000 101", easier to read out. */
+export function formatPhone(phone: string): string {
+  return phone.length === 10 ? `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}` : phone;
+}

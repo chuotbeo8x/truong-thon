@@ -53,7 +53,7 @@ export const collectionSchema = z
     name: z.string().trim().min(1, required).max(LIMITS.collectionNameMax, tooLong),
     kind: z.enum(['fixed', 'voluntary']),
     fixedAmount: amount.nullable(),
-    dueOn: z.iso.date().nullable(),
+    dueOn: z.iso.date({ message: 'validation.date' }).nullable(),
     showAmounts: z.boolean().default(false),
   })
   .refine((c) => c.kind === 'voluntary' || c.fixedAmount !== null, {
@@ -64,19 +64,19 @@ export const collectionSchema = z
 export const paymentSchema = z.object({
   amount,
   method: z.enum(['cash', 'transfer']),
-  paidOn: z.iso.date(),
+  paidOn: z.iso.date({ message: 'validation.date' }),
 });
 
 export const expenseSchema = z.object({
   amount,
   note: z.string().trim().min(1, required).max(LIMITS.expenseNoteMax, tooLong),
-  spentOn: z.iso.date(),
+  spentOn: z.iso.date({ message: 'validation.date' }),
 });
 
 export const noticeSchema = z.object({
   title: z.string().trim().min(1, required).max(LIMITS.noticeTitleMax, tooLong),
   body: z.string().trim().max(LIMITS.noticeBodyMax, tooLong).default(''),
-  meetingAt: z.iso.datetime({ offset: true }).nullable(),
+  meetingAt: z.iso.datetime({ offset: true, message: 'validation.dateTime' }).nullable(),
   needsAck: z.boolean(),
 });
 

@@ -16,6 +16,15 @@
 | Trang công khai | Hàm `public_group(slug)` và `public_acknowledge(...)`, không bao giờ trả tên/số điện thoại | migration |
 | Ghi offline không bị trùng | Mỗi bản ghi có `client_id` tạo trên máy, unique ở database | migration |
 | Dấu vết sửa sổ | Trigger `audit_money` ghi `audit_log` cho lần nộp và khoản chi | migration |
+| Dữ liệu cho màn hình | Hook React Query trong `src/features/<x>/`, gọi `data` (giao diện `DataSource`); mọi dữ liệu một tổ nằm dưới key `['g', groupId]` | `src/data/`, `src/features/keys.ts` |
+| Sửa dữ liệu một tổ | `useGroupMutation`, tự làm mới tổ, danh sách tổ và trang công khai | `src/features/use-group-mutation.ts` |
+| Khung màn hình | `Screen` (vùng an toàn, nút quay lại, chân trang cố định), `Section` | `src/components/ui/screen.tsx` |
+| Đang tải / lỗi / trống | `QueryState`, `EmptyState`, `ErrorState`, `ListSkeleton` | `src/components/ui/states.tsx` |
+| Ô nhập trong form | `TextField`, `MoneyField`, `DateField`, `BankField`, `SwitchField`, `ChoiceField` với react-hook-form + schema core | `src/components/form/` |
+| Báo xong và hoàn tác | `useToast()(message, { action })` | `src/components/ui/toast.tsx` |
+| Chọn trong danh sách dài | `Sheet` có ô tìm | `src/components/ui/sheet.tsx` |
+| Icon | Thêm vào `src/components/ui/icons.ts`, mỗi icon một file | `src/components/ui/icons.ts` |
+| Màu cho chỗ không nhận class (tab, QR) | `useThemeColors()`, `QR_COLORS` | `src/lib/theme.ts` |
 
 ## Thuật ngữ
 
@@ -35,3 +44,6 @@
 | Thông báo | notice | Notice |
 | Nhà tôi đã biết | acknowledgement | Seen |
 | Mã tổ | group code | Group code |
+| Báo tận nơi | told in person | Told in person |
+| Trang các nhà thấy | public page | Public page |
+| Khoá sổ | lock | Lock |

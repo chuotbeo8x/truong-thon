@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Token values (RGB channels). Light first, dark follows the device setting. */
+@layer base {
+  :root {
+    --primary: 79 70 229; /* indigo-600 */
+    --primary-foreground: 255 255 255;
+    --background: 255 255 255;
+    --surface: 250 250 250; /* zinc-50 */
+    --text: 24 24 27; /* zinc-900 */
+    --text-muted: 113 113 122; /* zinc-500 */
+    --border: 228 228 231; /* zinc-200 */
+    --success: 22 163 74; /* green-600 */
+    --warning: 217 119 6; /* amber-600 */
+    --danger: 220 38 38; /* red-600 */
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: 129 140 248; /* indigo-400 */
+      --primary-foreground: 9 9 11;
+      --background: 9 9 11; /* zinc-950 */
+      --surface: 24 24 27; /* zinc-900 */
+      --text: 250 250 250; /* zinc-50 */
+      --text-muted: 161 161 170; /* zinc-400 */
+      --border: 39 39 42; /* zinc-800 */
+      --success: 74 222 128; /* green-400 */
+      --warning: 251 191 36; /* amber-400 */
+      --danger: 248 113 113; /* red-400 */
+    }
+  }
+}
+
+/* Buttons and bars marked dataSet={{ printHidden: true }} stay off the printed A4 sheet. */
+@media print {
+  [data-print-hidden='true'] {
+    display: none !important;
+  }
+}

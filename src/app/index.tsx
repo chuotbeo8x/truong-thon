@@ -1,24 +1,49 @@
+import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { readEnv } from '@/lib/env';
+import { Button, Card, ListSkeleton, Screen, Text } from '@/components/ui';
+import { DEMO_SLUG, data } from '@/data';
+import { useCurrentUser, useSignIn } from '@/features/session/session';
 
-// Placeholder start screen; the real one (with Google sign-in) comes with the screen work.
 export default function StartScreen() {
   const { t } = useTranslation();
-  const ready = readEnv() !== null;
+  const me = useCurrentUser();
+  const signIn = useSignIn();
+
+  if (me.data) return <Redirect href="/groups" />;
+
   return (
-    <View style={styles.page}>
-      <Text style={styles.title}>{t('appName')}</Text>
-      <Text style={styles.tagline}>{t('start.tagline')}</Text>
-      {!ready && <Text style={styles.note}>{t('start.notReady')}</Text>}
-    </View>
+    <Screen className="min-h-full justify-center gap-8 py-12">
+      <View className="gap-2">
+        <Text variant="caption" tone="primary" className="font-semibold">
+          {t('appName')}
+        </Text>
+        <Text className="text-2xl font-bold" role="heading">
+          {t('start.tagline')}
+        </Text>
+        <Text className="text-text-muted">{t('start.lead')}</Text>
+      </View>
+      {me.isPending ? (
+        <ListSkeleton rows={1} />
+      ) : (
+        <Button
+          size="lg"
+          label={t('start.signInGoogle')}
+          loading={signIn.isPending}
+          onPress={() => signIn.mutate(undefined, { onSuccess: () => router.replace('/groups') })}
+        />
+      )}
+      {data.kind === 'demo' ? (
+        <Card>
+          <Text>{t('demo.start')}</Text>
+          <Button
+            variant="secondary"
+            label={t('demo.seePublicPage')}
+            onPress={() => router.push({ pathname: '/t/[slug]', params: { slug: DEMO_SLUG } })}
+          />
+        </Card>
+      ) : null}
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#ffffff' },
-  title: { fontSize: 32, fontWeight: '700', color: '#4f46e5' },
-  tagline: { marginTop: 8, fontSize: 18, color: '#18181b' },
-  note: { marginTop: 24, fontSize: 16, color: '#52525b', textAlign: 'center' },
-});

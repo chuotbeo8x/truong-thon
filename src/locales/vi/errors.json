@@ -20,7 +20,10 @@
     "amountRange": "Số tiền từ 1.000 đến 100.000.000 đồng.",
     "groupCode": "Mã tổ gồm 2 đến 6 chữ cái hoặc số, không dấu.",
     "bank": "Bạn chọn ngân hàng nhé.",
-    "accountNo": "Số tài khoản chưa đúng."
+    "accountNo": "Số tài khoản chưa đúng.",
+    "date": "Ngày chưa đúng. Ví dụ: 20/12/2026.",
+    "dateTime": "Ngày giờ họp chưa đúng.",
+    "time": "Giờ chưa đúng. Ví dụ: 19:30."
   },
   "import": {
     "missingHouseNo": "Thiếu số nhà",

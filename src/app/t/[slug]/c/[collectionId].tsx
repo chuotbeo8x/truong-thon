@@ -1,0 +1,146 @@
+import { useLocalSearchParams } from 'expo-router';
+import { TriangleAlert } from '@/components/ui/icons';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+
+import { Badge, Card, Icon, QueryState, Screen, Section, Text } from '@/components/ui';
+import { buildTransferNote, buildVietQrPayload, findBank } from '@/core';
+import { IS_DEMO, type PublicCollection, type PublicGroup } from '@/data';
+import { CollectionLineText } from '@/features/public/collection-line-text';
+import { DemoBanner } from '@/features/public/demo-banner';
+import { HousePicker } from '@/features/public/house-picker';
+import { usePublicCollection, usePublicHouses, usePublicPage, useRememberedHouse } from '@/features/public/public';
+import { formatMoney } from '@/lib/format';
+import { QR_COLORS } from '@/lib/theme';
+
+/** How to pay one collection: a QR code with this house's transfer note, and who has paid so far. */
+export default function PublicCollectionScreen() {
+  const { t } = useTranslation();
+  const { slug, collectionId } = useLocalSearchParams<{ slug: string; collectionId: string }>();
+  const page = usePublicPage(slug);
+  const collection = usePublicCollection(slug, collectionId);
+  return (
+    <Screen title={t('public.payTitle')} back backTo={`/t/${slug}`}>
+      <QueryState query={page}>
+        {(p) => (
+          <QueryState query={collection}>
+            {(c) => <CollectionBody group={p.group} collection={c} />}
+          </QueryState>
+        )}
+      </QueryState>
+    </Screen>
+  );
+}
+
+function CollectionBody({ group, collection }: { group: PublicGroup; collection: PublicCollection }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <DemoBanner />
+      <View className="gap-1">
+        <Text variant="title">{collection.name}</Text>
+        <CollectionLineText collection={collection} />
+      </View>
+      {collection.lockedAt ? (
+        <Badge tone="neutral" label={t('collection.locked')} />
+      ) : (
+        <TransferBox group={group} collection={collection} />
+      )}
+      <Section title={t('public.whoPaid', { count: collection.contributions.length })}>
+        {collection.contributions.length === 0 ? (
+          <Text variant="muted">{t('collection.nonePaid')}</Text>
+        ) : (
+          <View className="flex-row flex-wrap gap-2">
+            {collection.contributions.map((c, index) => (
+              <View key={`${c.houseNo}-${index}`} className="rounded-md border border-border px-3 py-2">
+                <Text className="font-semibold">{c.houseNo}</Text>
+                {c.amount !== null ? <Text variant="caption">{formatMoney(c.amount)}</Text> : null}
+              </View>
+            ))}
+          </View>
+        )}
+        <Text variant="muted">{t('collection.collectedAmount', { amount: formatMoney(collection.collected) })}</Text>
+      </Section>
+    </>
+  );
+}
+
+function TransferBox({ group, collection }: { group: PublicGroup; collection: PublicCollection }) {
+  const { t } = useTranslation();
+  const remembered = useRememberedHouse(group.slug);
+  const houses = usePublicHouses(group.slug);
+  const [picked, setPicked] = useState<string | null>(null);
+  const householdId = picked ?? remembered.householdId;
+  const house = houses.data?.find((h) => h.id === householdId);
+  const amount = collection.kind === 'fixed' ? (collection.fixedAmount ?? undefined) : undefined;
+  const note = house ? buildTransferNote(group.code, house.houseNo) : null;
+  const bank = findBank(group.bankBin);
+
+  return (
+    <Section title={t('public.payByTransfer')}>
+      <HousePicker
+        slug={group.slug}
+        value={householdId}
+        onChange={(h) => {
+          setPicked(h.id);
+          remembered.remember(h.id);
+        }}
+      />
+      {note ? (
+        <Card>
+          {IS_DEMO ? (
+            <View className="flex-row items-center gap-2">
+              <Icon as={TriangleAlert} size={20} tone="danger" />
+              <Text tone="danger" className="flex-1 font-semibold">
+                {t('demo.qrWarning')}
+              </Text>
+            </View>
+          ) : null}
+          <View
+            className="items-center self-center rounded-lg p-4"
+            style={{ backgroundColor: QR_COLORS.background }}
+            accessibilityRole="image"
+            accessibilityLabel={t('public.qrLabel')}
+          >
+            <QRCode
+              value={buildVietQrPayload({ bankBin: group.bankBin, accountNo: group.accountNo, amount, note })}
+              size={220}
+              color={QR_COLORS.code}
+              backgroundColor={QR_COLORS.background}
+              ecl="M"
+            />
+          </View>
+          <Text variant="muted" className="text-center">
+            {t('public.qrHint')}
+          </Text>
+          <View className="gap-2">
+            <Row label={t('groupForm.bank')} value={bank?.shortName ?? group.bankBin} />
+            <Row label={t('groupForm.accountNo')} value={group.accountNo} />
+            <Row label={t('groupForm.accountName')} value={group.accountName} />
+            <Row
+              label={t('collection.amount')}
+              value={amount ? formatMoney(amount) : t('public.anyAmount')}
+            />
+            <Row label={t('public.note')} value={note} />
+          </View>
+          <Text variant="muted">{t('public.afterQr')}</Text>
+        </Card>
+      ) : (
+        <Text variant="muted">{t('public.pickHouseForQr')}</Text>
+      )}
+    </Section>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="flex-row flex-wrap justify-between gap-2">
+      <Text variant="muted">{label}</Text>
+      <Text selectable className="font-semibold">
+        {value}
+      </Text>
+    </View>
+  );
+}
