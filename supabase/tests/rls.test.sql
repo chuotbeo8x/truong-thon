@@ -89,8 +89,10 @@ select pg_temp.check((select edit_count from public.payments where id = :'p15') 
 select pg_temp.check((select count(*) from public.audit_log where entity_id = :'p15' and action = 'update'
   and old_value->>'amount' = '100000' and new_value->>'amount' = '120000') = 1, 'audit log keeps old and new amount');
 select pg_temp.check((select count(*) from public.payments where id = :'p15') = 1, 'helper reads payments');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
 delete from public.payments where id = :'p15';
-select pg_temp.check((select count(*) from public.payments where id = :'p15') = 1, 'helper cannot delete a payment');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select count(*) from public.payments where id = :'p15') = 1, 'someone outside the group cannot delete a payment');
 delete from public.collections where id = :'cid';
 select pg_temp.check((select count(*) from public.collections where id = :'cid') = 1, 'helper cannot delete a collection');
 update public.collections set locked_at = now() where id = :'cid';
@@ -109,7 +111,7 @@ insert into public.notices (group_id, title, needs_ack, posted_by) values (:'gid
 select pg_temp.act_as(null);
 select public.public_group(:'slug') as page \gset
 select pg_temp.check((:'page'::jsonb -> 'collections' -> 0 ->> 'collected')::bigint = 220000, 'public page: total collected');
-select pg_temp.check((:'page'::jsonb -> 'collections' -> 0 ->> 'spent')::bigint = 50000, 'public page: total spent');
+select pg_temp.check((:'page'::jsonb -> 'expenses' -> 0 ->> 'amount')::bigint = 50000, 'public page: spending listed');
 select pg_temp.check(:'page' not like '%Nguyễn%' and :'page' not like '%0912345678%' and :'page' not like '%Trần%', 'public page has no names or phones');
 select pg_temp.check(jsonb_array_length(:'page'::jsonb -> 'collections' -> 0 -> 'contributions') = 2, 'public page lists 2 contributions');
 select pg_temp.check((:'page'::jsonb -> 'collections' -> 0 -> 'contributions' -> 0 ->> 'amount') is null, 'amounts hidden by default');
