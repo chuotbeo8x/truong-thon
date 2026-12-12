@@ -1,0 +1,38 @@
+{
+  "network": "Chưa kết nối được. Thử lại sau ít phút.",
+  "notSignedIn": "Bạn cần đăng nhập lại.",
+  "leaderOnly": "Chỉ tổ trưởng làm được việc này.",
+  "collectionLocked": "Khoản thu này đã khoá. Tổ trưởng mở lại thì mới ghi được.",
+  "limitHouseholds": "Mỗi tổ có tối đa 2.000 hộ.",
+  "limitHelpers": "Mỗi tổ có tối đa 10 người giúp việc.",
+  "limitGroups": "Mỗi tài khoản ở tối đa 3 tổ.",
+  "invitationInvalid": "Lời mời này đã hết hạn hoặc đã được dùng.",
+  "confirmNameMismatch": "Tên tổ chưa khớp.",
+  "duplicateHouseNo": "Số nhà này đã có trong tổ.",
+  "alreadyRecorded": "Nhà này đã được ghi rồi.",
+  "notFound": "Không tìm thấy tổ này.",
+  "invalidInput": "Có ô chưa đúng, bạn xem lại nhé.",
+  "unknown": "Có lỗi xảy ra. Thử lại sau ít phút.",
+  "validation": {
+    "required": "Cần điền ô này.",
+    "tooLong": "Dài quá, bạn rút ngắn lại nhé.",
+    "invalidPhone": "Số điện thoại chưa đúng.",
+    "amountRange": "Số tiền từ 1.000 đến 100.000.000 đồng.",
+    "groupCode": "Mã tổ gồm 2 đến 6 chữ cái hoặc số, không dấu.",
+    "bank": "Bạn chọn ngân hàng nhé.",
+    "accountNo": "Số tài khoản chưa đúng."
+  },
+  "import": {
+    "missingHouseNo": "Thiếu số nhà",
+    "houseNoTooLong": "Số nhà dài quá 40 ký tự",
+    "nameTooLong": "Tên dài quá 80 ký tự",
+    "invalidPhone": "Số điện thoại chưa đúng",
+    "invalidProxyPhone": "Số người nhận thay chưa đúng",
+    "duplicateInPaste": "Số nhà bị lặp trong bảng"
+  },
+  "ack": {
+    "wrong": "Số không khớp với nhà này. Nhờ tổ trưởng kiểm tra lại số điện thoại.",
+    "locked": "Nhập sai nhiều lần. Thử lại lúc {{time}}.",
+    "noPhone": "Nhờ tổ trưởng thêm số điện thoại cho nhà mình."
+  }
+}

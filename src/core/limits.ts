@@ -1,0 +1,22 @@
+/** Limits from the spec ("Quy tắc và giới hạn"). One place, used by client and server checks. */
+export const LIMITS = {
+  householdsPerGroup: 2000,
+  helpersPerGroup: 10,
+  groupsPerUser: 3,
+  photosPerExpense: 3,
+  photoMaxKb: 300,
+  noticeBodyMax: 2000,
+  noticeTitleMax: 120,
+  houseNoMax: 40,
+  nameMax: 80,
+  householdNoteMax: 100,
+  collectionNameMax: 80,
+  expenseNoteMax: 200,
+  amountMin: 1_000,
+  amountMax: 100_000_000,
+  groupNameMax: 80,
+  groupCodeMin: 2,
+  groupCodeMax: 6,
+  ackMaxFails: 5,
+  ackLockMinutes: 10,
+} as const;

@@ -1,0 +1,59 @@
+{
+  "appName": "Trưởng Thôn",
+  "money": "{{amount}} đ",
+  "start": {
+    "tagline": "Sổ tay của tổ",
+    "signInGoogle": "Đăng nhập bằng Google",
+    "notReady": "Bản này chưa nối với máy chủ. Mình đang làm tiếp."
+  },
+  "tabs": {
+    "notices": "Thông báo",
+    "fund": "Quỹ",
+    "households": "Danh sách hộ"
+  },
+  "actions": {
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "undo": "Hoàn tác",
+    "retry": "Thử lại",
+    "shareZalo": "Chia sẻ lên Zalo"
+  },
+  "collection": {
+    "newTitle": "Khoản thu mới",
+    "fixed": "Mỗi hộ nộp",
+    "voluntary": "Tuỳ tâm",
+    "paid": "Đã nộp",
+    "cash": "Tiền mặt",
+    "transfer": "Chuyển khoản",
+    "exempt": "Không thu nhà này",
+    "overspent": "Chi vượt thu"
+  },
+  "notice": {
+    "ackCount": "Đã biết: {{acked}}/{{total}} nhà",
+    "notAcked": "Nhà chưa biết",
+    "print": "In danh sách",
+    "toldInPerson": "Đã báo tận nơi"
+  },
+  "public": {
+    "ackButton": "Nhà tôi đã biết",
+    "payByTransfer": "Nộp qua chuyển khoản",
+    "consent": "Tổ lưu số nhà, tên người đại diện và số điện thoại của nhà mình để báo tin và ghi sổ quỹ. Chỉ tổ trưởng và người giúp việc thấy tên và số điện thoại. Nhà mình có thể nhờ tổ trưởng xoá bất cứ lúc nào.",
+    "consentAgree": "Tôi đồng ý",
+    "thanks": "Cảm ơn, đã ghi nhận nhà số {{houseNo}}.",
+    "afterQr": "Sau khi chuyển, tổ trưởng sẽ kiểm tra và ghi sổ. Có thể mất vài ngày.",
+    "empty": "Tổ chưa đăng thông báo hay khoản quỹ nào.",
+    "householdLeft": "Hộ đã rời",
+    "edited_one": "Đã sửa {{count}} lần, lần cuối ngày {{date}}",
+    "edited_other": "Đã sửa {{count}} lần, lần cuối ngày {{date}}"
+  },
+  "household": {
+    "noteHint": "Không ghi sức khoẻ, hoàn cảnh hay giấy tờ tùy thân.",
+    "emptyList": "Tổ chưa có hộ nào.",
+    "add": "Thêm hộ",
+    "pasteExcel": "Dán từ Excel"
+  },
+  "group": {
+    "fundAccountHint": "Số tài khoản này sẽ hiện cho mọi người có link. Nên dùng tài khoản riêng cho quỹ tổ.",
+    "deleteHint": "Gõ tên tổ để xác nhận. Trang của tổ sẽ tắt ngay, dữ liệu xoá hẳn sau 30 ngày."
+  }
+}

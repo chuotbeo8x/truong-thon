@@ -1,0 +1,59 @@
+{
+  "appName": "Trưởng Thôn",
+  "money": "{{amount}} VND",
+  "start": {
+    "tagline": "Your group's notebook",
+    "signInGoogle": "Sign in with Google",
+    "notReady": "This build isn't connected to a server yet. More is on the way."
+  },
+  "tabs": {
+    "notices": "Notices",
+    "fund": "Fund",
+    "households": "Households"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "retry": "Try again",
+    "shareZalo": "Share to Zalo"
+  },
+  "collection": {
+    "newTitle": "New collection",
+    "fixed": "Each household pays",
+    "voluntary": "Any amount",
+    "paid": "Paid",
+    "cash": "Cash",
+    "transfer": "Bank transfer",
+    "exempt": "Don't collect from this house",
+    "overspent": "Spent more than collected"
+  },
+  "notice": {
+    "ackCount": "Seen: {{acked}}/{{total}} houses",
+    "notAcked": "Houses that haven't seen it",
+    "print": "Print list",
+    "toldInPerson": "Told in person"
+  },
+  "public": {
+    "ackButton": "Our house has seen this",
+    "payByTransfer": "Pay by bank transfer",
+    "consent": "The group keeps your house number, the contact person's name and phone number to share news and keep the fund book. Only the group leader and helpers see names and phone numbers. You can ask the leader to delete them at any time.",
+    "consentAgree": "I agree",
+    "thanks": "Thanks, house {{houseNo}} is noted.",
+    "afterQr": "After you transfer, the leader checks the account and records it. This can take a few days.",
+    "empty": "The group hasn't posted any notices or funds yet.",
+    "householdLeft": "Household left",
+    "edited_one": "Edited {{count}} time, last on {{date}}",
+    "edited_other": "Edited {{count}} times, last on {{date}}"
+  },
+  "household": {
+    "noteHint": "Don't note health, family situation or ID documents.",
+    "emptyList": "No households yet.",
+    "add": "Add household",
+    "pasteExcel": "Paste from Excel"
+  },
+  "group": {
+    "fundAccountHint": "Everyone with the link will see this account number. A separate account for the group fund is best.",
+    "deleteHint": "Type the group's name to confirm. The group page goes offline now; data is deleted for good after 30 days."
+  }
+}

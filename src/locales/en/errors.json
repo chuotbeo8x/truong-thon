@@ -1,0 +1,38 @@
+{
+  "network": "Can't connect right now. Try again in a few minutes.",
+  "notSignedIn": "Please sign in again.",
+  "leaderOnly": "Only the group leader can do this.",
+  "collectionLocked": "This collection is locked. The leader needs to reopen it first.",
+  "limitHouseholds": "A group can have up to 2,000 households.",
+  "limitHelpers": "A group can have up to 10 helpers.",
+  "limitGroups": "An account can be in up to 3 groups.",
+  "invitationInvalid": "This invitation has expired or was already used.",
+  "confirmNameMismatch": "The group name doesn't match.",
+  "duplicateHouseNo": "This house number is already in the group.",
+  "alreadyRecorded": "This house is already recorded.",
+  "notFound": "Group not found.",
+  "invalidInput": "Some fields need a look.",
+  "unknown": "Something went wrong. Try again in a few minutes.",
+  "validation": {
+    "required": "Please fill this in.",
+    "tooLong": "Too long, please shorten it.",
+    "invalidPhone": "That phone number doesn't look right.",
+    "amountRange": "Amount must be 1,000 to 100,000,000 VND.",
+    "groupCode": "Group code is 2 to 6 letters or digits.",
+    "bank": "Please pick a bank.",
+    "accountNo": "That account number doesn't look right."
+  },
+  "import": {
+    "missingHouseNo": "House number missing",
+    "houseNoTooLong": "House number over 40 characters",
+    "nameTooLong": "Name over 80 characters",
+    "invalidPhone": "Phone number isn't right",
+    "invalidProxyPhone": "Relative's phone number isn't right",
+    "duplicateInPaste": "House number repeated in the table"
+  },
+  "ack": {
+    "wrong": "That number doesn't match this house. Ask the leader to check the phone number.",
+    "locked": "Too many wrong tries. Try again at {{time}}.",
+    "noPhone": "Ask the leader to add a phone number for your house."
+  }
+}
