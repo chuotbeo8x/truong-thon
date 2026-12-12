@@ -5,6 +5,7 @@
 **Cho ai:** tổ trưởng và người giúp việc (tổ phó, thủ quỹ) đăng nhập bằng Google. Hộ dân và con cháu chỉ mở link.
 
 **Tính năng bản đầu** (đặc tả đầy đủ: `docs/features/ban-dau.md`):
+
 - Tạo tổ, nhập danh sách hộ (gõ tay hoặc dán từ Excel), mời người giúp việc.
 - Khoản thu cố định hoặc tuỳ tâm, mã QR VietQR ghi sẵn số nhà; ghi đã nộp, không thu, khoản chi có ảnh hoá đơn.
 - Trang công khai: thông báo và sổ quỹ, chỉ hiện số nhà.
@@ -15,4 +16,4 @@
 
 **Tổ dùng thử đầu tiên:** tập thể Thanh Niên Xung Kích.
 
-**Trạng thái:** đang làm phần nền (xem `PROGRESS.md`). Chưa có máy chủ Supabase thật.
+**Trạng thái:** đang làm phần nền (xem `PROGRESS.md`). Máy chủ là Supabase tự chạy trên VPS (`deploy/vps/README.md`), chưa cài.
