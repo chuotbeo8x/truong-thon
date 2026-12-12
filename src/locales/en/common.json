@@ -66,7 +66,11 @@
     "nonePaid": "No household has paid yet.",
     "noneExempt": "No household is skipped.",
     "collectAgain": "Collect",
-    "showQr": "Transfer QR code"
+    "showQr": "Transfer QR code",
+    "edited": "Updated house {{houseNo}}'s payment",
+    "editPayment": "Change this payment",
+    "editHistory": "Amount changed",
+    "editLine": "{{from}} to {{to}}, changed by {{by}} at {{time}} on {{date}}"
   },
   "notice": {
     "ackCount": "Seen: {{acked}}/{{total}} houses",
@@ -136,7 +140,8 @@
     "note": "Transfer note",
     "pickHouseForQr": "Pick your house to get its own QR code. The note tells the leader which house paid.",
     "whoPaid_one": "{{count}} house paid",
-    "whoPaid_other": "{{count}} houses paid"
+    "whoPaid_other": "{{count}} houses paid",
+    "editedShort": "Changed"
   },
   "household": {
     "noteHint": "Don't note health, family situation or ID documents.",
@@ -166,13 +171,17 @@
   },
   "group": {
     "fundAccountHint": "Everyone with the link will see this account number. A separate account for the group fund is best.",
-    "deleteHint": "Type the group's name to confirm. The group page goes offline now; data is deleted for good after 30 days."
+    "deleteHint": "Type the group's name to confirm. The group's page goes offline now. For 30 days you can still bring the group back from My groups."
   },
   "demo": {
     "start": "This is a trial with a sample group. Sign in to look around as the group leader.",
     "seePublicPage": "See what households see",
     "banner": "Trial, sample data",
-    "qrWarning": "Sample QR code with a made-up account. Don't send money."
+    "qrWarning": "Sample QR code with a made-up account. Don't send money.",
+    "resetTitle": "Sample",
+    "resetHint": "Put the sample group back as it was, with you as leader.",
+    "reset": "Reset sample data",
+    "resetDone": "Sample data reset"
   },
   "form": {
     "optional": "Optional",
@@ -189,7 +198,12 @@
   "groups": {
     "title": "My groups",
     "new": "New group",
-    "empty": "You're not in any group yet."
+    "empty": "You're not in any group yet.",
+    "deletedTitle": "Deleted groups",
+    "daysLeft_one": "{{count}} day left to bring it back",
+    "daysLeft_other": "{{count}} days left to bring it back",
+    "restore": "Bring back",
+    "restored": "{{name}} is back"
   },
   "groupForm": {
     "title": "New group",
@@ -270,7 +284,16 @@
     "spentOn": "Date",
     "saved": "Spending saved",
     "delete": "Delete",
-    "deleted": "Spending deleted"
+    "deleted": "Spending deleted",
+    "photos": "Receipt photos",
+    "photoHint": "Up to {{max}} photos.",
+    "takePhoto": "Take photo",
+    "choosePhoto": "Choose photo",
+    "removePhoto": "Remove photo {{n}}",
+    "photoN": "Receipt photo {{n}}",
+    "openPhoto": "View receipt photo {{n}}",
+    "photoNoPermission": "Allow camera access in your phone's settings.",
+    "photoFailed": "Couldn't add the photo. Please try again."
   },
   "helpers": {
     "title": "Helpers",
@@ -280,6 +303,88 @@
     "removed": "{{name}} removed",
     "inviteTitle": "Invite someone",
     "invite": "Create invite link",
-    "linkHint": "Send this link to your helper. It works once and expires after 7 days."
+    "linkHint": "Send this link to your helper. It works once and expires after 7 days.",
+    "shareText": "You're invited to help run our group:",
+    "demoNote": "Sample data has only you, so you can open the link yourself to see what the invited person sees.",
+    "demoOpen": "Open this link"
+  },
+  "offline": {
+    "noNetwork": "Waiting for network",
+    "waiting": "Waiting for network, {{count}} not sent",
+    "sending": "Sending {{count}}",
+    "allSent": "All sent",
+    "someRefused": "{{count}} couldn't be sent because the collection was locked or changed. Please check.",
+    "keptPayment": "Saved house {{houseNo}}. It will send when you're back online.",
+    "notSent": "Not sent",
+    "notSentHint": "This is waiting for network. Once it's sent you can edit or remove it."
+  },
+  "export": {
+    "menu": "Export to Excel",
+    "menuHint": "Households, each collection and expenses in one file",
+    "done": "Excel file exported",
+    "failed": "Couldn't export the file. Please try again.",
+    "sheetSummary": "Fund",
+    "sheetHouseholds": "Households",
+    "sheetExpenses": "Expenses",
+    "madeOn": "Exported on {{date}}",
+    "houseNo": "House no.",
+    "name": "Head of household",
+    "phone": "Phone",
+    "proxyPhone": "Relative's phone",
+    "note": "Note",
+    "status": "Status",
+    "statusPaid": "Paid",
+    "statusExempt": "Not collected",
+    "statusUnpaid": "Not paid",
+    "amount": "Amount",
+    "method": "Paid by",
+    "paidOn": "Paid on",
+    "edits": "Times edited",
+    "collection": "Collection",
+    "kind": "Amount per house",
+    "kindFixed": "{{amount}} per house",
+    "kindVoluntary": "Voluntary",
+    "dueOn": "Due",
+    "paidCount": "Houses paid",
+    "exemptCount": "Houses not collected",
+    "locked": "locked",
+    "spentOn": "Spent on",
+    "what": "What for",
+    "photos": "Receipt photos",
+    "working": "Making the file..."
+  },
+  "leadership": {
+    "menu": "Hand over leader role",
+    "title": "Hand over leader role",
+    "hint": "The person you choose becomes leader. You stay in the group as a helper.",
+    "noHelpers": "The group has no helpers yet. Invite a helper first, then you can hand over.",
+    "choose": "Choose who takes over",
+    "pick": "Choose",
+    "waiting": "Waiting for {{name}} to press Accept",
+    "linkHint": "Send this link to {{name}}. The hand-over is done when {{name}} presses Accept.",
+    "shareText": "You're invited to take over as group leader:",
+    "cancel": "Cancel hand-over",
+    "cancelled": "Hand-over cancelled",
+    "demoNote": "This sample has only you, so you can open the link yourself and accept for {{name}}.",
+    "demoOpen": "Open this link",
+    "acceptTitle": "Take over as leader",
+    "acceptBody": "{{name}} is invited to be the group's leader.",
+    "acceptAfter": "The current leader stays in the group as a helper.",
+    "demoAccept": "Sample: pressing Accept here acts for {{name}}.",
+    "accept": "Accept",
+    "accepted": "You're now the leader",
+    "acceptedDemo": "{{name}} is now the leader. You're a helper now."
+  },
+  "invite": {
+    "title": "Join a group",
+    "body": "{{name}} invited you to help run the group.",
+    "canDo": "Helpers can add households, record payments and post notices.",
+    "name": "Your name in the group",
+    "nameHint": "Everyone in the group will see this name.",
+    "nameExample": "For example: Hoa (house 7)",
+    "demoNote": "Sample data has only you: pressing Join plays the invited person's part.",
+    "join": "Join",
+    "joined": "You joined {{group}}",
+    "joinedDemo": "Added {{name}} to the group"
   }
 }

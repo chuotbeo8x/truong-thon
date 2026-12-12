@@ -57,9 +57,15 @@ select pg_temp.check((select count(*) from public.groups) = 0, 'stranger sees no
 select pg_temp.check((select count(*) from public.households) = 0, 'stranger sees no household');
 select pg_temp.expect_error(format($q$insert into public.payments (group_id, collection_id, household_id, house_no, amount, method, recorded_by) values (%L, %L, %L, '15', 100000, 'cash', auth.uid())$q$, :'gid', :'cid', :'h15'), 'row-level security');
 
+-- The invited person sees only the group's name before joining.
+select pg_temp.check((select count(*) from public.invitations) = 0, 'stranger cannot read invitations');
+select pg_temp.check(public.invitation_preview(:'invite') ->> 'groupName' is not null, 'invite link shows the group name');
+select pg_temp.check(public.invitation_preview('nope') is null, 'a wrong link shows nothing');
+
 -- Helper joins and records.
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
 select public.accept_invitation(:'invite', 'Thủ quỹ');
+select pg_temp.check(public.invitation_preview(:'invite') is null, 'a used link shows nothing');
 select pg_temp.check(public.member_role(:'gid') = 'helper', 'helper joined through the invitation');
 insert into public.payments (group_id, collection_id, household_id, house_no, amount, method, recorded_by)
 values (:'gid', :'cid', :'h15', 'ignored', 100000, 'cash', auth.uid()) returning id as p15 \gset

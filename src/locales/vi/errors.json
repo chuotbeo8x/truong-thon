@@ -6,6 +6,8 @@
   "limitHouseholds": "Mỗi tổ có tối đa 2.000 hộ.",
   "limitHelpers": "Mỗi tổ có tối đa 10 người giúp việc.",
   "limitGroups": "Mỗi tài khoản ở tối đa 3 tổ.",
+  "limitPhotos": "Mỗi khoản chi có tối đa 3 ảnh.",
+  "notAHelper": "Người này không còn giúp việc cho tổ.",
   "invitationInvalid": "Lời mời này đã hết hạn hoặc đã được dùng.",
   "confirmNameMismatch": "Tên tổ chưa khớp.",
   "duplicateHouseNo": "Số nhà này đã có trong tổ.",

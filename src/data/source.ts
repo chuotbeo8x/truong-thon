@@ -12,11 +12,15 @@ import type {
   AckResult,
   CollectionDetail,
   CollectionSummary,
+  DeletedGroup,
   Expense,
   Group,
   Helper,
   HouseholdRow,
   ImportItem,
+  HelperInvite,
+  LeadershipInvite,
+  LeadershipOffer,
   NoticeDetail,
   NoticeSummary,
   PublicCollection,
@@ -44,10 +48,25 @@ export interface DataSource {
   updateGroup(groupId: string, input: GroupInput): Promise<void>;
   updateFundAccount(groupId: string, input: FundAccountInput): Promise<void>;
   deleteGroup(groupId: string, typedName: string): Promise<void>;
+  /** Groups this leader deleted in the last 30 days, which can still be brought back. */
+  listDeletedGroups(): Promise<DeletedGroup[]>;
+  restoreGroup(groupId: string): Promise<void>;
   listHelpers(groupId: string): Promise<Helper[]>;
+  /** Returns the token of a one-time link that stays open 7 days. */
   createInviteLink(groupId: string): Promise<string>;
+  getHelperInvite(token: string): Promise<HelperInvite>;
+  /** Joins as a helper under the given name. Returns the group's id. */
+  acceptHelperInvite(token: string, displayName: string): Promise<string>;
   removeHelper(groupId: string, helperId: string): Promise<void>;
   restoreHelper(groupId: string, helper: Helper): Promise<void>;
+
+  // Leader hand-over: the leader picks a helper, who must press "Nhận" before anything changes.
+  getLeadershipOffer(groupId: string): Promise<LeadershipOffer | null>;
+  offerLeadership(groupId: string, helperId: string): Promise<LeadershipOffer>;
+  cancelLeadershipOffer(groupId: string): Promise<void>;
+  getLeadershipInvite(token: string): Promise<LeadershipInvite>;
+  /** Returns the group's id. */
+  acceptLeadership(token: string): Promise<string>;
 
   // Households
   listHouseholds(groupId: string): Promise<HouseholdRow[]>;
@@ -61,11 +80,24 @@ export interface DataSource {
   getCollection(groupId: string, collectionId: string): Promise<CollectionDetail>;
   createCollection(groupId: string, input: CollectionInput): Promise<string>;
   setCollectionLocked(groupId: string, collectionId: string, locked: boolean): Promise<void>;
-  recordPayment(groupId: string, collectionId: string, householdId: string, input: PaymentInput): Promise<string>;
+  /**
+   * `clientId` is made on the phone. Sending the same one twice (after an offline retry)
+   * saves the payment once and returns the same id.
+   */
+  recordPayment(
+    groupId: string,
+    collectionId: string,
+    householdId: string,
+    input: PaymentInput,
+    clientId?: string,
+  ): Promise<string>;
+  /** Changes a recorded payment. A changed amount is kept in the payment's list of edits. */
+  editPayment(groupId: string, collectionId: string, paymentId: string, input: PaymentInput): Promise<void>;
   removePayment(groupId: string, collectionId: string, paymentId: string): Promise<void>;
   setExempt(groupId: string, collectionId: string, householdId: string, exempt: boolean): Promise<void>;
   listExpenses(groupId: string): Promise<Expense[]>;
-  createExpense(groupId: string, input: ExpenseInput): Promise<string>;
+  /** `photos` are receipt pictures as data addresses (data:image/jpeg;base64,...). */
+  createExpense(groupId: string, input: ExpenseInput, photos?: string[]): Promise<string>;
   deleteExpense(groupId: string, expenseId: string): Promise<void>;
   restoreExpense(groupId: string, expense: Expense): Promise<void>;
 
@@ -79,5 +111,14 @@ export interface DataSource {
   getPublicPage(slug: string): Promise<PublicPage>;
   listPublicHouses(slug: string): Promise<PublicHouse[]>;
   getPublicCollection(slug: string, collectionId: string): Promise<PublicCollection>;
-  ackNotice(slug: string, noticeId: string, householdId: string, lastFour: string, consent: boolean): Promise<AckResult>;
+  ackNotice(
+    slug: string,
+    noticeId: string,
+    householdId: string,
+    lastFour: string,
+    consent: boolean,
+  ): Promise<AckResult>;
+
+  /** Sample data only: puts the sample group back the way it started. */
+  resetSample?(): Promise<void>;
 }

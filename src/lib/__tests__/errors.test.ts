@@ -19,16 +19,38 @@ describe('toAppError', () => {
   });
 
   it('has a sentence for every key', () => {
-    const keys = ['network', 'notSignedIn', 'leaderOnly', 'collectionLocked', 'limitHouseholds', 'limitHelpers',
-      'limitGroups', 'invitationInvalid', 'confirmNameMismatch', 'duplicateHouseNo', 'alreadyRecorded', 'notFound',
-      'invalidInput', 'unknown'] as const;
+    const keys = [
+      'network',
+      'notSignedIn',
+      'leaderOnly',
+      'collectionLocked',
+      'limitHouseholds',
+      'limitHelpers',
+      'limitGroups',
+      'limitPhotos',
+      'notAHelper',
+      'invitationInvalid',
+      'confirmNameMismatch',
+      'duplicateHouseNo',
+      'alreadyRecorded',
+      'notFound',
+      'invalidInput',
+      'unknown',
+    ] as const;
     for (const key of keys) expect(typeof viErrors[key]).toBe('string');
   });
 });
 
 describe('core error codes have sentences', () => {
   it('covers Excel import codes', () => {
-    const codes = ['missingHouseNo', 'houseNoTooLong', 'nameTooLong', 'invalidPhone', 'invalidProxyPhone', 'duplicateInPaste'];
+    const codes = [
+      'missingHouseNo',
+      'houseNoTooLong',
+      'nameTooLong',
+      'invalidPhone',
+      'invalidProxyPhone',
+      'duplicateInPaste',
+    ];
     for (const code of codes) expect(viErrors.import).toHaveProperty(code);
   });
 });

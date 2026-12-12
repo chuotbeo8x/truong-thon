@@ -24,11 +24,7 @@ export default function PublicCollectionScreen() {
   return (
     <Screen title={t('public.payTitle')} back backTo={`/t/${slug}`}>
       <QueryState query={page}>
-        {(p) => (
-          <QueryState query={collection}>
-            {(c) => <CollectionBody group={p.group} collection={c} />}
-          </QueryState>
-        )}
+        {(p) => <QueryState query={collection}>{(c) => <CollectionBody group={p.group} collection={c} />}</QueryState>}
       </QueryState>
     </Screen>
   );
@@ -57,6 +53,11 @@ function CollectionBody({ group, collection }: { group: PublicGroup; collection:
               <View key={`${c.houseNo}-${index}`} className="rounded-md border border-border px-3 py-2">
                 <Text className="font-semibold">{c.houseNo}</Text>
                 {c.amount !== null ? <Text variant="caption">{formatMoney(c.amount)}</Text> : null}
+                {c.edited ? (
+                  <Text variant="caption" tone="warning">
+                    {t('public.editedShort')}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </View>
@@ -119,10 +120,7 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
             <Row label={t('groupForm.bank')} value={bank?.shortName ?? group.bankBin} />
             <Row label={t('groupForm.accountNo')} value={group.accountNo} />
             <Row label={t('groupForm.accountName')} value={group.accountName} />
-            <Row
-              label={t('collection.amount')}
-              value={amount ? formatMoney(amount) : t('public.anyAmount')}
-            />
+            <Row label={t('collection.amount')} value={amount ? formatMoney(amount) : t('public.anyAmount')} />
             <Row label={t('public.note')} value={note} />
           </View>
           <Text variant="muted">{t('public.afterQr')}</Text>

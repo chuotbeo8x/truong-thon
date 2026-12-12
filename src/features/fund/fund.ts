@@ -1,19 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import type { CollectionInput, ExpenseInput, PaymentInput } from '@/core';
-import { data, type Expense } from '@/data';
+import { data, type CollectionDetail, type Expense } from '@/data';
+import { withPendingCollection } from '@/data/outbox';
 
 import { keys } from '../keys';
+import { newClientId, sendOrKeep, useOutbox } from '../offline/offline';
 import { useGroupMutation } from '../use-group-mutation';
 
 export function useCollections(groupId: string) {
   return useQuery({ queryKey: keys.collections(groupId), queryFn: () => data.listCollections(groupId) });
 }
 
+/** One collection, with payments made offline on this phone shown as not sent yet. */
 export function useCollection(groupId: string, collectionId: string) {
+  const pending = useOutbox();
+  const select = useCallback((detail: CollectionDetail) => withPendingCollection(detail, pending), [pending]);
   return useQuery({
     queryKey: keys.collection(groupId, collectionId),
     queryFn: () => data.getCollection(groupId, collectionId),
+    select,
   });
 }
 
@@ -30,8 +37,22 @@ export function useLockCollection(groupId: string, collectionId: string) {
 }
 
 export function useRecordPayment(groupId: string, collectionId: string) {
-  return useGroupMutation(groupId, ({ householdId, input }: { householdId: string; input: PaymentInput }) =>
-    data.recordPayment(groupId, collectionId, householdId, input),
+  return useGroupMutation(
+    groupId,
+    ({ householdId, houseNo, input }: { householdId: string; houseNo: string; input: PaymentInput }) => {
+      const clientId = newClientId();
+      // Returns the new payment's id, or null when it waits on this phone for the network.
+      return sendOrKeep(
+        { kind: 'payment', clientId, groupId, collectionId, householdId, houseNo, input, at: new Date().toISOString() },
+        () => data.recordPayment(groupId, collectionId, householdId, input, clientId),
+      );
+    },
+  );
+}
+
+export function useEditPayment(groupId: string, collectionId: string) {
+  return useGroupMutation(groupId, ({ paymentId, input }: { paymentId: string; input: PaymentInput }) =>
+    data.editPayment(groupId, collectionId, paymentId, input),
   );
 }
 
@@ -41,12 +62,25 @@ export function useRemovePayment(groupId: string, collectionId: string) {
 
 export function useSetExempt(groupId: string, collectionId: string) {
   return useGroupMutation(groupId, ({ householdId, exempt }: { householdId: string; exempt: boolean }) =>
-    data.setExempt(groupId, collectionId, householdId, exempt),
+    sendOrKeep(
+      {
+        kind: 'exempt',
+        clientId: newClientId(),
+        groupId,
+        collectionId,
+        householdId,
+        exempt,
+        at: new Date().toISOString(),
+      },
+      () => data.setExempt(groupId, collectionId, householdId, exempt),
+    ),
   );
 }
 
 export function useCreateExpense(groupId: string) {
-  return useGroupMutation(groupId, (input: ExpenseInput) => data.createExpense(groupId, input));
+  return useGroupMutation(groupId, ({ input, photos }: { input: ExpenseInput; photos: string[] }) =>
+    data.createExpense(groupId, input, photos),
+  );
 }
 
 export function useDeleteExpense(groupId: string) {

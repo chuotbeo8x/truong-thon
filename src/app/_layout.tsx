@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components/ui';
+import { OfflineSync } from '@/features/offline/offline-sync';
 import { useAppLanguage } from '@/hooks/use-app-language';
 
 export default function RootLayout() {
@@ -26,7 +27,14 @@ export default function RootLayout() {
     BeVietnamPro_700Bold,
   });
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          // Without network a list still shows what was read last, and a change can wait on the phone.
+          queries: { staleTime: 30_000, retry: 1, networkMode: 'offlineFirst' },
+          mutations: { networkMode: 'always' },
+        },
+      }),
   );
   if (!fontsLoaded && !fontError) return null;
   return (
@@ -34,6 +42,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <Stack screenOptions={{ headerShown: false }} />
+          <OfflineSync />
         </ToastProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

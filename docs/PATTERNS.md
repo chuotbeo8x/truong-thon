@@ -31,6 +31,10 @@
 | Đầu màn chính | `Screen brand hero={...}`; trên dải xanh dùng `IconButton tone="onBrand"`, nút `inverse` (trắng) và `onBand` (viền trắng), chữ `text-brand-foreground` | `src/components/ui/screen.tsx` |
 | Thẻ và nhóm dòng | `Card`, `PressableCard`, `ListGroup`; chỗ không dùng được component (FlatList) dùng class `SURFACE` | `src/components/ui/card.tsx` |
 | Icon đầu thẻ, đầu dòng | `IconTile icon kind`; màu theo loại: thông báo cam, khoản thu xanh lá, khoản chi đỏ hồng, tổ và người giúp tím. `ListItem` và `EmptyState` nhận `kind` | `src/components/ui/icon-tile.tsx` |
+| Gửi link qua Zalo | `ShareButton url text` (dùng `shareLink`, lỗi thì báo toast) | `src/features/share/share-button.tsx`, `src/lib/share.ts` |
+| Ảnh hoá đơn | `pickPhoto('camera' \| 'library')` thu nhỏ dưới 300 KB; `ReceiptPhotoPicker` trong form, `ReceiptPhotos` để xem | `src/lib/photos.ts`, `src/features/fund/receipt-photos.tsx` |
+| Ghi khi mất mạng | `sendOrKeep(item, send)`: không có mạng thì giữ trong `outbox` trên máy; `OfflineSync` (gắn ở `_layout`) có mạng thì gửi và báo "Đã gửi xong"; màn hình ghép mục chờ bằng `withPendingCollection` / `withPendingNotice` (`pending: true`) | `src/data/outbox.ts`, `src/features/offline/` |
+| File Excel | `buildWorkbook(sheets)` (thuần, fflate) + `saveFile(name, bytes, mime)` (web tải về, điện thoại mở menu chia sẻ) | `src/core/xlsx.ts`, `src/lib/save-file.ts`, `src/features/export/export.ts` |
 
 ## Thuật ngữ
 

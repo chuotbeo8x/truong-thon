@@ -1,6 +1,7 @@
 import type { Role } from '@/core';
 
-import type { Ack, Collection, Expense, Helper, HouseholdRow, Notice, Payment } from '../types';
+import type { Ack, Collection, Expense, Helper, HouseholdRow, LeadershipOffer, Notice, Payment } from '../types';
+import { SAMPLE_RECEIPT } from './sample-receipt';
 
 /**
  * Sample data for trying the app before the group's server is installed.
@@ -17,13 +18,22 @@ export interface DemoGroup {
   accountNo: string;
   accountName: string;
   role: Role;
-  deleted: boolean;
+  /** Set when the leader deletes the group; it can be brought back for 30 days. */
+  deletedAt: string | null;
+  /** Name shown as leader once the leader role has been handed over. */
+  leaderName: string;
+  leadershipOffer: LeadershipOffer | null;
+  /** Helper invite links not used yet. */
+  helperInvites: { token: string; expiresAt: string }[];
   households: HouseholdRow[];
-  collections: (Collection & { payments: Payment[]; exemptIds: string[] })[];
+  collections: (Collection & { payments: DemoPayment[]; exemptIds: string[] })[];
   expenses: Expense[];
   notices: (Notice & { acks: Ack[] })[];
   helpers: Helper[];
 }
+
+/** A payment plus the id the phone made for it, so an offline retry is saved once. */
+export type DemoPayment = Payment & { clientId?: string };
 
 export interface DemoState {
   version: number;
@@ -36,7 +46,10 @@ export interface DemoState {
   nextId: number;
 }
 
-export const DEMO_VERSION = 1;
+export const DEMO_VERSION = 4;
+
+/** The person trying the sample: the sample group's leader. */
+export const DEMO_ME = 'Anh Tùng';
 
 const SAMPLE_HOUSEHOLDS: [string, string, string | null][] = [
   ['1', 'Nguyễn Văn Bình', '0912000101'],
@@ -96,6 +109,8 @@ export function createSeed(now: Date = new Date()): DemoState {
     amount: 200_000,
     method: index % 3 === 0 ? 'transfer' : 'cash',
     paidOn: day(-10 + Math.floor(index / 2)),
+    edits:
+      index === 2 ? [{ at: at(-8, 19, 12), by: 'Chị Hoa (nhà số 7)', fromAmount: 100_000, toAmount: 200_000 }] : [],
   }));
 
   const floodGifts: [string, number][] = [
@@ -115,9 +130,27 @@ export function createSeed(now: Date = new Date()): DemoState {
     amount,
     method: index % 2 === 0 ? 'transfer' : 'cash',
     paidOn: day(-30 + index),
+    edits: [],
   }));
 
-  const acked = ['h1', 'h2', 'h3', 'h4', 'h6', 'h7', 'h9', 'h10', 'h11', 'h13', 'h14', 'h15', 'h16', 'h19', 'h20', 'h22'];
+  const acked = [
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h6',
+    'h7',
+    'h9',
+    'h10',
+    'h11',
+    'h13',
+    'h14',
+    'h15',
+    'h16',
+    'h19',
+    'h20',
+    'h22',
+  ];
 
   return {
     version: DEMO_VERSION,
@@ -136,7 +169,10 @@ export function createSeed(now: Date = new Date()): DemoState {
         accountNo: '0000000000',
         accountName: 'QUY TO TNXK',
         role: 'leader',
-        deleted: false,
+        deletedAt: null,
+        leaderName: DEMO_ME,
+        leadershipOffer: null,
+        helperInvites: [],
         households,
         helpers: [{ id: 'u2', name: 'Chị Hoa (nhà số 7)' }],
         collections: [
@@ -166,9 +202,21 @@ export function createSeed(now: Date = new Date()): DemoState {
           },
         ],
         expenses: [
-          { id: 'e1', amount: 2_950_000, note: 'Chuyển tiền ủng hộ vùng lũ qua Mặt trận phường', spentOn: day(-19) },
-          { id: 'e2', amount: 450_000, note: 'Mua bóng đèn hành lang tầng 2 và tầng 3', spentOn: day(-6) },
-          { id: 'e3', amount: 60_000, note: 'In thông báo họp tổ', spentOn: day(-2) },
+          {
+            id: 'e1',
+            amount: 2_950_000,
+            note: 'Chuyển tiền ủng hộ vùng lũ qua Mặt trận phường',
+            spentOn: day(-19),
+            photos: [],
+          },
+          {
+            id: 'e2',
+            amount: 450_000,
+            note: 'Mua bóng đèn hành lang tầng 2 và tầng 3',
+            spentOn: day(-6),
+            photos: [SAMPLE_RECEIPT],
+          },
+          { id: 'e3', amount: 60_000, note: 'In thông báo họp tổ', spentOn: day(-2), photos: [] },
         ],
         notices: [
           {

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +8,7 @@ import { DateField, MoneyField, TextField } from '@/components/form';
 import { Button, Screen, Section, Text, useToast } from '@/components/ui';
 import { LIMITS, expenseSchema } from '@/core';
 import { useCreateExpense } from '@/features/fund/fund';
+import { ReceiptPhotoPicker } from '@/features/fund/receipt-photos';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useErrorText } from '@/hooks/use-error-text';
 import { todayIso } from '@/lib/dates';
@@ -18,6 +20,7 @@ export default function NewExpenseScreen() {
   const errorText = useErrorText();
   const groupId = useGroupId();
   const create = useCreateExpense(groupId);
+  const [photos, setPhotos] = useState<string[]>([]);
   const { control, handleSubmit } = useForm({
     resolver: zodResolver(expenseSchema),
     mode: 'onBlur',
@@ -25,12 +28,15 @@ export default function NewExpenseScreen() {
   });
 
   const submit = handleSubmit((value) =>
-    create.mutate(value, {
-      onSuccess: () => {
-        toast(t('expense.saved'));
-        router.back();
+    create.mutate(
+      { input: value, photos },
+      {
+        onSuccess: () => {
+          toast(t('expense.saved'));
+          router.back();
+        },
       },
-    }),
+    ),
   );
 
   return (
@@ -51,6 +57,7 @@ export default function NewExpenseScreen() {
           multiline
         />
         <DateField control={control} name="spentOn" label={t('expense.spentOn')} />
+        <ReceiptPhotoPicker value={photos} onChange={setPhotos} />
       </Section>
       {create.error ? (
         <Text tone="danger" role="alert">

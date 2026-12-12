@@ -24,6 +24,7 @@ import { can } from '@/core';
 import type { Expense } from '@/data';
 import { useCollectionLine } from '@/features/fund/collection-line';
 import { useCollections, useDeleteExpense, useExpenses, useRestoreExpense } from '@/features/fund/fund';
+import { ReceiptPhotos } from '@/features/fund/receipt-photos';
 import { FundSummary } from '@/features/fund/fund-summary';
 import { GroupTabScreen } from '@/features/groups/group-screen';
 import { useGroup } from '@/features/groups/groups';
@@ -159,6 +160,7 @@ export default function FundTab() {
             <Text variant="money">{formatMoney(openExpense.amount)}</Text>
             <Text>{openExpense.note}</Text>
             <Text variant="muted">{formatDate(openExpense.spentOn)}</Text>
+            <ReceiptPhotos photos={openExpense.photos} />
             {can(role, 'expense.delete') ? (
               <Button
                 variant="secondary"

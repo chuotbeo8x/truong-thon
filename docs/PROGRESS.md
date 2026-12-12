@@ -9,8 +9,8 @@
 
 1. Cài Supabase trên VPS theo `deploy/vps/README.md`, chạy migration, bật đăng nhập Google.
 2. Viết nguồn dữ liệu Supabase theo `DataSource` (`src/data/source.ts`), bật đăng nhập Google thật, tắt `IS_DEMO`.
-3. Ghi khi mất mạng (hàng chờ trên máy, gửi lại bằng `client_id`).
-4. Xuất Excel, ảnh hoá đơn (chụp, thu nhỏ). Màn kitchen-sink cho bộ component.
+3. Khi viết nguồn dữ liệu thật: tải ảnh hoá đơn lên bucket `receipts` (lỗi thì vẫn lưu khoản chi, ảnh chờ gửi lại); bảng `expenses` đang bắt buộc `collection_id` mà app không có, cần sửa một bên.
+4. Màn kitchen-sink cho bộ component.
 5. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành.
 
 ## Đã xong
@@ -22,4 +22,6 @@
 - 12/12/2026: Bộ cài máy chủ `deploy/vps/`: cấu hình đi qua Traefik, khóa cổng cơ sở dữ liệu, script tạo bảng (đã thử trên Postgres), hẹn giờ xóa tổ quá 30 ngày, sao lưu mỗi đêm giữ 14 ngày.
 - 12/12/2026: Dựng màn hình trên dữ liệu mẫu tổ TNXK: đăng nhập, danh sách tổ, tạo tổ, thông báo (viết, xem ai đã biết, báo tận nơi, in A4), hộ (thêm, sửa, xoá có hoàn tác, dán từ Excel), quỹ (khoản thu, ghi nộp, miễn thu, khoá sổ, khoản chi), cài đặt tổ (tài khoản nhận quỹ, người giúp việc, xoá tổ), trang công khai (thông báo, xác nhận bằng 4 số, mã QR nộp quỹ riêng từng nhà). Bản xem thử trên điện thoại: https://claude.ai/artifact/SdRU2PbLiFkT7SQZkf1TrB
 - 12/12/2026: Làm đẹp toàn bộ giao diện (màu, phông, biển số nhà, thẻ trắng, số dư quỹ). Bản thử cùng link trên.
-- 12/12/2026: Thiết kế lại phần nhìn cho ra dáng app (dải xanh đầu màn, thẻ nổi, icon). Chưa đẩy lên GitHub.
+- 12/12/2026: Thiết kế lại phần nhìn cho ra dáng app (dải xanh đầu màn, thẻ nổi, icon).
+- 12/12/2026: Làm 7 việc tổ còn thiếu theo đặc tả: sửa số tiền có nhật ký, ảnh hoá đơn, gửi Zalo từng thông báo và khoản thu, ghi khi mất mạng, xuất Excel, chuyển quyền tổ trưởng, lấy lại tổ đã xoá. Bản thử cùng link.
+- 12/12/2026: Màn nhận lời mời người giúp (`/moi/[token]`): xem tên tổ, nhập tên trong tổ, bấm Vào tổ. Hàm `invitation_preview` cho người chưa vào tổ xem tên tổ; lời mời của tổ đã xoá không dùng được. 66 phép thử. Đã đẩy lên nhánh `feat/rebuild-v1`.

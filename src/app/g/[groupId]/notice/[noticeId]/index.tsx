@@ -26,6 +26,8 @@ import { useGroupId } from '@/features/groups/use-group-id';
 import { useHouseholds } from '@/features/households/households';
 import { MeetingLine } from '@/features/notices/notice-card';
 import { useNotice, useToldInPerson } from '@/features/notices/notices';
+import { ShareButton } from '@/features/share/share-button';
+import { noticePageUrl } from '@/lib/links';
 import { formatDate, formatTime } from '@/lib/format';
 
 type Filter = 'notAcked' | 'acked';
@@ -36,6 +38,7 @@ export default function NoticeDetailScreen() {
   const { noticeId } = useLocalSearchParams<{ noticeId: string }>();
   const notice = useNotice(groupId, noticeId);
   const households = useHouseholds(groupId);
+  const group = useGroup(groupId);
 
   return (
     <Screen
@@ -66,6 +69,9 @@ export default function NoticeDetailScreen() {
               </Text>
               {detail.notice.meetingAt ? <MeetingLine at={detail.notice.meetingAt} /> : null}
               {detail.notice.body ? <Text>{detail.notice.body}</Text> : null}
+              {group.data ? (
+                <ShareButton url={noticePageUrl(group.data.slug, detail.notice.id)} text={detail.notice.title} />
+              ) : null}
             </View>
             {detail.notice.needsAck ? (
               <QueryState query={households}>{(rows) => <AckSection detail={detail} households={rows} />}</QueryState>
@@ -161,9 +167,11 @@ function AckSection({ detail, households }: { detail: NoticeDetail; households: 
                 house={h.houseNo}
                 title={h.name || t('household.houseNo', { houseNo: h.houseNo })}
                 subtitle={
-                  ack.inPerson
-                    ? t('notice.viaInPerson')
-                    : t('notice.viaSelf', { time: formatTime(ack.at), date: formatDate(ack.at) })
+                  ack.pending
+                    ? `${t('notice.viaInPerson')} · ${t('offline.notSent')}`
+                    : ack.inPerson
+                      ? t('notice.viaInPerson')
+                      : t('notice.viaSelf', { time: formatTime(ack.at), date: formatDate(ack.at) })
                 }
               />
             </View>

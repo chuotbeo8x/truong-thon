@@ -20,6 +20,14 @@ export interface Group {
   householdCount: number;
 }
 
+/** A group the leader deleted. It can be brought back until `purgeOn`. */
+export interface DeletedGroup {
+  id: string;
+  name: string;
+  deletedAt: string;
+  purgeOn: string;
+}
+
 export interface HouseholdRow {
   id: string;
   houseNo: string;
@@ -47,6 +55,14 @@ export interface CollectionSummary extends Collection {
   collected: number;
 }
 
+/** One change to a payment's amount: kept so the group can see who changed what. */
+export interface PaymentEdit {
+  at: string;
+  by: string;
+  fromAmount: number;
+  toAmount: number;
+}
+
 export interface Payment {
   id: string;
   householdId: string | null;
@@ -54,6 +70,9 @@ export interface Payment {
   amount: number;
   method: PaymentMethod;
   paidOn: string;
+  edits: PaymentEdit[];
+  /** Recorded while offline and not sent yet. Only set on the phone that recorded it. */
+  pending?: boolean;
 }
 
 export interface CollectionDetail {
@@ -67,6 +86,8 @@ export interface Expense {
   amount: number;
   note: string;
   spentOn: string;
+  /** Receipt photo addresses, at most LIMITS.photosPerExpense. */
+  photos: string[];
 }
 
 export interface Notice {
@@ -89,6 +110,8 @@ export interface Ack {
   householdId: string;
   at: string;
   inPerson: boolean;
+  /** Recorded while offline and not sent yet. */
+  pending?: boolean;
 }
 
 export interface NoticeDetail {
@@ -99,6 +122,28 @@ export interface NoticeDetail {
 export interface Helper {
   id: string;
   name: string;
+}
+
+/** A leader hand-over waiting for the chosen helper to press "Nhận". */
+export interface LeadershipOffer {
+  token: string;
+  helper: Helper;
+  createdAt: string;
+}
+
+/** What the person who opens a hand-over link sees. */
+export interface LeadershipInvite {
+  token: string;
+  groupId: string;
+  groupName: string;
+  helperName: string;
+}
+
+/** What someone sees when they open a leader's link to join as a helper. */
+export interface HelperInvite {
+  token: string;
+  groupName: string;
+  leaderName: string;
 }
 
 export interface PublicGroup {
@@ -113,7 +158,7 @@ export interface PublicGroup {
 
 export interface PublicCollection extends Collection {
   /** House numbers that have paid, in street order; amounts only when the group chose to show them. */
-  contributions: { houseNo: string; amount: number | null }[];
+  contributions: { houseNo: string; amount: number | null; edited: boolean }[];
   collected: number;
 }
 

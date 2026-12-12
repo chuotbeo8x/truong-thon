@@ -478,9 +478,10 @@ language plpgsql security definer set search_path = public as $$
 declare v_inv public.invitations;
 begin
   if auth.uid() is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
-  select * into v_inv from public.invitations
-  where token = p_token and accepted_at is null and expires_at > now()
-  for update;
+  select i.* into v_inv from public.invitations i
+  join public.groups g on g.id = i.group_id and g.deleted_at is null
+  where i.token = p_token and i.accepted_at is null and i.expires_at > now()
+  for update of i;
   if not found then raise exception 'invitation_invalid' using errcode = 'P0001'; end if;
 
   if v_inv.kind = 'helper' then
@@ -499,6 +500,19 @@ begin
   update public.invitations set accepted_by = auth.uid(), accepted_at = now() where id = v_inv.id;
   return v_inv.group_id;
 end;
+$$;
+
+-- What the person who opens a helper invite link sees before joining. Non-members cannot read invitations,
+-- so this hands back only the group's name and the leader's name, and only for a link still open.
+create or replace function public.invitation_preview(p_token text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'groupName', g.name,
+    'leaderName', coalesce((select m.display_name from public.group_members m
+                            where m.group_id = g.id and m.role = 'leader'), ''))
+  from public.invitations i
+  join public.groups g on g.id = i.group_id and g.deleted_at is null
+  where i.token = p_token and i.kind = 'helper' and i.accepted_at is null and i.expires_at > now();
 $$;
 
 create or replace function public.offer_leadership(p_group_id uuid, p_helper_user_id uuid) returns text
@@ -662,6 +676,7 @@ grant execute on function public.public_group(text) to anon, authenticated;
 grant execute on function public.public_acknowledge(text, uuid, uuid, text, boolean, text) to anon, authenticated;
 grant execute on function public.create_group(text, text, text, text, text, text, text) to authenticated;
 grant execute on function public.accept_invitation(text, text) to authenticated;
+grant execute on function public.invitation_preview(text) to authenticated;
 grant execute on function public.offer_leadership(uuid, uuid) to authenticated;
 grant execute on function public.delete_group(uuid, text) to authenticated;
 grant execute on function public.restore_group(uuid) to authenticated;

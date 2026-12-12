@@ -6,6 +6,8 @@
   "limitHouseholds": "A group can have up to 2,000 households.",
   "limitHelpers": "A group can have up to 10 helpers.",
   "limitGroups": "An account can be in up to 3 groups.",
+  "limitPhotos": "Each expense can have up to 3 photos.",
+  "notAHelper": "This person no longer helps the group.",
   "invitationInvalid": "This invitation has expired or was already used.",
   "confirmNameMismatch": "The group name doesn't match.",
   "duplicateHouseNo": "This house number is already in the group.",

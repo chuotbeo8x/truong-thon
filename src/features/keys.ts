@@ -2,8 +2,13 @@
 export const keys = {
   me: ['me'] as const,
   groups: ['groups'] as const,
+  /** Under 'groups', so a change to the list of groups refreshes it too. */
+  deletedGroups: ['groups', 'deleted'] as const,
+  leadershipInvite: (token: string) => ['leadership', token] as const,
+  helperInvite: (token: string) => ['invite', token] as const,
   group: (groupId: string) => ['g', groupId] as const,
   helpers: (groupId: string) => ['g', groupId, 'helpers'] as const,
+  leadershipOffer: (groupId: string) => ['g', groupId, 'leadership'] as const,
   households: (groupId: string) => ['g', groupId, 'households'] as const,
   collections: (groupId: string) => ['g', groupId, 'collections'] as const,
   collection: (groupId: string, collectionId: string) => ['g', groupId, 'collection', collectionId] as const,

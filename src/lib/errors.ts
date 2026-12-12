@@ -9,6 +9,8 @@ export type AppErrorKey =
   | 'limitHouseholds'
   | 'limitHelpers'
   | 'limitGroups'
+  | 'limitPhotos'
+  | 'notAHelper'
   | 'invitationInvalid'
   | 'confirmNameMismatch'
   | 'duplicateHouseNo'
@@ -31,6 +33,8 @@ const DATABASE_CODES: Record<string, AppErrorKey> = {
   limit_households: 'limitHouseholds',
   limit_helpers: 'limitHelpers',
   limit_groups: 'limitGroups',
+  limit_photos: 'limitPhotos',
+  not_a_helper: 'notAHelper',
   invitation_invalid: 'invitationInvalid',
   confirm_name_mismatch: 'confirmNameMismatch',
   households_house_no: 'duplicateHouseNo',
@@ -53,6 +57,8 @@ export function toAppError(error: unknown): AppError {
     return { key: 'invalidInput', fields };
   }
   const message =
-    typeof error === 'object' && error !== null && 'message' in error ? String((error as { message: unknown }).message) : '';
+    typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message: unknown }).message)
+      : '';
   return { key: fromMessage(message) ?? 'unknown' };
 }

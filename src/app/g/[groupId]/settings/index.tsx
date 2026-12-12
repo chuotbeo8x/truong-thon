@@ -1,14 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Landmark, Repeat, Trash2, UserPlus } from '@/components/ui/icons';
+import { Crown, FileSpreadsheet, Landmark, Repeat, RotateCcw, Trash2, UserPlus } from '@/components/ui/icons';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { TextField } from '@/components/form';
 import { Button, ListGroup, ListItem, QueryState, Screen, Section, Separator, Text, useToast } from '@/components/ui';
 import { can, findBank, groupSchema } from '@/core';
-import type { Group } from '@/data';
-import { useGroup, useUpdateGroup } from '@/features/groups/groups';
+import { IS_DEMO, type Group } from '@/data';
+import { useExportExcel } from '@/features/export/export';
+import { useGroup, useResetSample, useUpdateGroup } from '@/features/groups/groups';
 import { PublicLinkCard } from '@/features/groups/public-link-card';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useErrorText } from '@/hooks/use-error-text';
@@ -30,6 +31,8 @@ function SettingsBody({ group }: { group: Group }) {
   const toast = useToast();
   const errorText = useErrorText();
   const update = useUpdateGroup(group.id);
+  const exportExcel = useExportExcel(group.id);
+  const reset = useResetSample();
   const editable = can(group.role, 'group.edit');
   const { control, handleSubmit, formState } = useForm({
     resolver: zodResolver(groupSchema),
@@ -38,7 +41,11 @@ function SettingsBody({ group }: { group: Group }) {
   });
   const submit = handleSubmit((value) => update.mutate(value, { onSuccess: () => toast(t('household.saved')) }));
   const go = (
-    pathname: '/g/[groupId]/settings/fund-account' | '/g/[groupId]/settings/helpers' | '/g/[groupId]/settings/delete',
+    pathname:
+      | '/g/[groupId]/settings/fund-account'
+      | '/g/[groupId]/settings/helpers'
+      | '/g/[groupId]/settings/transfer'
+      | '/g/[groupId]/settings/delete',
   ) => router.push({ pathname, params: { groupId: group.id } });
 
   return (
@@ -88,7 +95,42 @@ function SettingsBody({ group }: { group: Group }) {
         ) : null}
         {can(group.role, 'helper.invite') ? (
           <>
-            <ListItem icon={UserPlus} kind="group" title={t('helpers.title')} onPress={() => go('/g/[groupId]/settings/helpers')} />
+            <ListItem
+              icon={UserPlus}
+              kind="group"
+              title={t('helpers.title')}
+              onPress={() => go('/g/[groupId]/settings/helpers')}
+            />
+            <Separator />
+          </>
+        ) : null}
+        {can(group.role, 'export.excel') ? (
+          <>
+            <ListItem
+              icon={FileSpreadsheet}
+              kind="income"
+              title={t('export.menu')}
+              subtitle={exportExcel.isPending ? t('export.working') : t('export.menuHint')}
+              onPress={() =>
+                exportExcel.isPending
+                  ? undefined
+                  : exportExcel.mutate(undefined, {
+                      onSuccess: () => toast(t('export.done')),
+                      onError: () => toast(t('export.failed')),
+                    })
+              }
+            />
+            <Separator />
+          </>
+        ) : null}
+        {can(group.role, 'group.transfer') ? (
+          <>
+            <ListItem
+              icon={Crown}
+              kind="group"
+              title={t('leadership.menu')}
+              onPress={() => go('/g/[groupId]/settings/transfer')}
+            />
             <Separator />
           </>
         ) : null}
@@ -96,10 +138,35 @@ function SettingsBody({ group }: { group: Group }) {
         {can(group.role, 'group.delete') ? (
           <>
             <Separator />
-            <ListItem icon={Trash2} kind="danger" title={t('settings.delete')} onPress={() => go('/g/[groupId]/settings/delete')} />
+            <ListItem
+              icon={Trash2}
+              kind="danger"
+              title={t('settings.delete')}
+              onPress={() => go('/g/[groupId]/settings/delete')}
+            />
           </>
         ) : null}
       </ListGroup>
+
+      {IS_DEMO ? (
+        <Section title={t('demo.resetTitle')}>
+          <Text variant="muted">{t('demo.resetHint')}</Text>
+          <Button
+            variant="secondary"
+            icon={RotateCcw}
+            label={t('demo.reset')}
+            loading={reset.isPending}
+            onPress={() =>
+              reset.mutate(undefined, {
+                onSuccess: () => {
+                  toast(t('demo.resetDone'));
+                  router.replace('/groups');
+                },
+              })
+            }
+          />
+        </Section>
+      ) : null}
     </>
   );
 }

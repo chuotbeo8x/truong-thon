@@ -1,5 +1,5 @@
-import { UserPlus } from '@/components/ui/icons';
-import { Share, View } from 'react-native';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -15,11 +15,15 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
+import { UserPlus } from '@/components/ui/icons';
 import { LIMITS } from '@/core';
+import { IS_DEMO } from '@/data';
 import { useHelpers, useInviteLink, useRemoveHelper, useRestoreHelper } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
+import { ShareButton } from '@/features/share/share-button';
 import { useErrorText } from '@/hooks/use-error-text';
 import { toAppError } from '@/lib/errors';
+import { inviteUrl } from '@/lib/links';
 
 /** People who help the leader: they can add households, record payments and post notices. */
 export default function HelpersScreen() {
@@ -31,14 +35,6 @@ export default function HelpersScreen() {
   const invite = useInviteLink(groupId);
   const remove = useRemoveHelper(groupId);
   const restore = useRestoreHelper(groupId);
-
-  const share = async (url: string) => {
-    try {
-      await Share.share({ message: url, url });
-    } catch {
-      toast(t('share.failed'));
-    }
-  };
 
   return (
     <Screen title={t('helpers.title')} back backTo={`/g/${groupId}/settings`}>
@@ -78,13 +74,25 @@ export default function HelpersScreen() {
       </QueryState>
       <Section title={t('helpers.inviteTitle')}>
         {invite.data ? (
-          <Card>
-            <Text variant="muted">{t('helpers.linkHint')}</Text>
-            <Text selectable className="text-primary">
-              {invite.data}
-            </Text>
-            <Button variant="secondary" label={t('actions.shareZalo')} onPress={() => void share(invite.data)} />
-          </Card>
+          <>
+            <Card>
+              <Text variant="muted">{t('helpers.linkHint')}</Text>
+              <Text selectable className="text-primary">
+                {inviteUrl(invite.data)}
+              </Text>
+              <ShareButton url={inviteUrl(invite.data)} text={t('helpers.shareText')} />
+            </Card>
+            {IS_DEMO ? (
+              <Card className="bg-warning/10">
+                <Text variant="muted">{t('helpers.demoNote')}</Text>
+                <Button
+                  variant="secondary"
+                  label={t('helpers.demoOpen')}
+                  onPress={() => router.push({ pathname: '/moi/[token]', params: { token: invite.data } })}
+                />
+              </Card>
+            ) : null}
+          </>
         ) : (
           <Button label={t('helpers.invite')} loading={invite.isPending} onPress={() => invite.mutate()} />
         )}

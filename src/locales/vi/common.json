@@ -66,7 +66,11 @@
     "nonePaid": "Chưa nhà nào nộp.",
     "noneExempt": "Không có nhà nào được miễn.",
     "collectAgain": "Thu nhà này",
-    "showQr": "Mã QR chuyển khoản"
+    "showQr": "Mã QR chuyển khoản",
+    "edited": "Đã sửa lần ghi của nhà số {{houseNo}}",
+    "editPayment": "Sửa lần ghi này",
+    "editHistory": "Đã sửa số tiền",
+    "editLine": "{{from}} thành {{to}}, {{by}} sửa lúc {{time}} ngày {{date}}"
   },
   "notice": {
     "ackCount": "Đã biết: {{acked}}/{{total}} nhà",
@@ -136,7 +140,8 @@
     "note": "Nội dung",
     "pickHouseForQr": "Chọn số nhà để có mã QR riêng cho nhà mình. Tổ trưởng nhờ nội dung này biết nhà nào đã nộp.",
     "whoPaid_one": "{{count}} nhà đã nộp",
-    "whoPaid_other": "{{count}} nhà đã nộp"
+    "whoPaid_other": "{{count}} nhà đã nộp",
+    "editedShort": "Đã sửa"
   },
   "household": {
     "noteHint": "Không ghi sức khoẻ, hoàn cảnh hay giấy tờ tùy thân.",
@@ -166,13 +171,17 @@
   },
   "group": {
     "fundAccountHint": "Số tài khoản này sẽ hiện cho mọi người có link. Nên dùng tài khoản riêng cho quỹ tổ.",
-    "deleteHint": "Gõ tên tổ để xác nhận. Trang của tổ sẽ tắt ngay, dữ liệu xoá hẳn sau 30 ngày."
+    "deleteHint": "Gõ tên tổ để xác nhận. Trang của tổ tắt ngay. Trong 30 ngày, bạn vẫn lấy lại được tổ ở trang Tổ của tôi."
   },
   "demo": {
     "start": "Đây là bản thử với một tổ mẫu. Bấm đăng nhập để xem như tổ trưởng.",
     "seePublicPage": "Xem trang các nhà thấy",
     "banner": "Bản thử, dữ liệu mẫu",
-    "qrWarning": "Mã QR mẫu, số tài khoản không có thật. Đừng chuyển tiền."
+    "qrWarning": "Mã QR mẫu, số tài khoản không có thật. Đừng chuyển tiền.",
+    "resetTitle": "Bản thử",
+    "resetHint": "Đưa tổ mẫu về như lúc đầu, bạn là tổ trưởng.",
+    "reset": "Làm lại dữ liệu mẫu",
+    "resetDone": "Đã làm lại dữ liệu mẫu"
   },
   "form": {
     "optional": "Tuỳ chọn",
@@ -189,7 +198,12 @@
   "groups": {
     "title": "Tổ của tôi",
     "new": "Tạo tổ mới",
-    "empty": "Bạn chưa ở tổ nào."
+    "empty": "Bạn chưa ở tổ nào.",
+    "deletedTitle": "Tổ đã xoá",
+    "daysLeft_one": "Còn {{count}} ngày để lấy lại",
+    "daysLeft_other": "Còn {{count}} ngày để lấy lại",
+    "restore": "Lấy lại",
+    "restored": "Đã lấy lại {{name}}"
   },
   "groupForm": {
     "title": "Tạo tổ mới",
@@ -270,7 +284,16 @@
     "spentOn": "Ngày chi",
     "saved": "Đã lưu khoản chi",
     "delete": "Xoá khoản chi",
-    "deleted": "Đã xoá khoản chi"
+    "deleted": "Đã xoá khoản chi",
+    "photos": "Ảnh hoá đơn",
+    "photoHint": "Tối đa {{max}} ảnh.",
+    "takePhoto": "Chụp ảnh",
+    "choosePhoto": "Chọn ảnh",
+    "removePhoto": "Bỏ ảnh {{n}}",
+    "photoN": "Ảnh hoá đơn {{n}}",
+    "openPhoto": "Xem ảnh hoá đơn {{n}}",
+    "photoNoPermission": "Bạn cần cho phép dùng máy ảnh trong cài đặt của điện thoại.",
+    "photoFailed": "Chưa thêm được ảnh. Bạn thử lại nhé."
   },
   "helpers": {
     "title": "Người giúp việc",
@@ -280,6 +303,88 @@
     "removed": "Đã bỏ {{name}}",
     "inviteTitle": "Mời thêm người",
     "invite": "Tạo link mời",
-    "linkHint": "Gửi link này cho người giúp. Link dùng một lần, hết hạn sau 7 ngày."
+    "linkHint": "Gửi link này cho người giúp. Link dùng một lần, hết hạn sau 7 ngày.",
+    "shareText": "Mời bạn vào tổ làm người giúp việc:",
+    "demoNote": "Bản thử chỉ có mình bạn, nên bạn có thể tự mở link để xem người được mời thấy gì.",
+    "demoOpen": "Mở link này"
+  },
+  "offline": {
+    "noNetwork": "Đang chờ mạng",
+    "waiting": "Đang chờ mạng, {{count}} mục chưa gửi",
+    "sending": "Đang gửi {{count}} mục",
+    "allSent": "Đã gửi xong",
+    "someRefused": "Có {{count}} mục không gửi được vì khoản thu đã khoá hoặc đã thay đổi. Bạn xem lại nhé.",
+    "keptPayment": "Đã ghi nhà số {{houseNo}}. Có mạng sẽ tự gửi.",
+    "notSent": "Chưa gửi",
+    "notSentHint": "Mục này đang chờ mạng. Gửi xong bạn mới sửa hoặc bỏ được."
+  },
+  "export": {
+    "menu": "Xuất file Excel",
+    "menuHint": "Hộ dân, từng khoản thu và khoản chi trong một file",
+    "done": "Đã xuất file Excel",
+    "failed": "Chưa xuất được file. Bạn thử lại nhé.",
+    "sheetSummary": "Tổng quỹ",
+    "sheetHouseholds": "Hộ dân",
+    "sheetExpenses": "Khoản chi",
+    "madeOn": "Xuất ngày {{date}}",
+    "houseNo": "Số nhà",
+    "name": "Chủ hộ",
+    "phone": "Số điện thoại",
+    "proxyPhone": "Số người nhà",
+    "note": "Ghi chú",
+    "status": "Tình trạng",
+    "statusPaid": "Đã nộp",
+    "statusExempt": "Không thu",
+    "statusUnpaid": "Chưa nộp",
+    "amount": "Số tiền",
+    "method": "Cách nộp",
+    "paidOn": "Ngày nộp",
+    "edits": "Số lần sửa",
+    "collection": "Khoản thu",
+    "kind": "Mức thu",
+    "kindFixed": "Mỗi nhà {{amount}}",
+    "kindVoluntary": "Tự nguyện",
+    "dueOn": "Hạn nộp",
+    "paidCount": "Số nhà đã nộp",
+    "exemptCount": "Số nhà không thu",
+    "locked": "đã khoá",
+    "spentOn": "Ngày chi",
+    "what": "Chi cho việc gì",
+    "photos": "Số ảnh hoá đơn",
+    "working": "Đang làm file..."
+  },
+  "leadership": {
+    "menu": "Chuyển quyền tổ trưởng",
+    "title": "Chuyển quyền tổ trưởng",
+    "hint": "Người nhận sẽ làm tổ trưởng. Bạn vẫn ở lại tổ, làm người giúp việc.",
+    "noHelpers": "Tổ chưa có người giúp. Mời người giúp trước rồi mới chuyển quyền được.",
+    "choose": "Chọn người nhận",
+    "pick": "Chọn",
+    "waiting": "Đang chờ {{name}} bấm Nhận",
+    "linkHint": "Gửi link này cho {{name}}. Khi {{name}} bấm Nhận thì việc chuyển quyền mới xong.",
+    "shareText": "Mời bạn nhận quyền tổ trưởng:",
+    "cancel": "Huỷ chuyển quyền",
+    "cancelled": "Đã huỷ chuyển quyền",
+    "demoNote": "Bản thử chỉ có mình bạn, nên bạn có thể tự mở link và bấm Nhận thay {{name}}.",
+    "demoOpen": "Mở link này",
+    "acceptTitle": "Nhận quyền tổ trưởng",
+    "acceptBody": "{{name}} được mời làm tổ trưởng.",
+    "acceptAfter": "Tổ trưởng cũ sẽ ở lại tổ, làm người giúp việc.",
+    "demoAccept": "Bản thử: bấm Nhận là bạn đang làm thay {{name}}.",
+    "accept": "Nhận",
+    "accepted": "Bạn đã là tổ trưởng",
+    "acceptedDemo": "{{name}} đã là tổ trưởng. Bạn giờ là người giúp việc."
+  },
+  "invite": {
+    "title": "Lời mời vào tổ",
+    "body": "{{name}} mời bạn vào tổ làm người giúp việc.",
+    "canDo": "Người giúp thêm được hộ, ghi tiền nộp và viết thông báo.",
+    "name": "Tên của bạn trong tổ",
+    "nameHint": "Mọi người trong tổ sẽ thấy tên này.",
+    "nameExample": "Ví dụ: Chị Hoa (nhà số 7)",
+    "demoNote": "Bản thử chỉ có mình bạn: bấm Vào tổ là bạn đang làm thay người được mời.",
+    "join": "Vào tổ",
+    "joined": "Bạn đã vào {{group}}",
+    "joinedDemo": "Đã thêm {{name}} vào tổ"
   }
 }

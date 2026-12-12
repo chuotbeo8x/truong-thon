@@ -10,6 +10,7 @@ import {
   householdSchema,
   houseNumberKey,
   matchesLastFour,
+  memberNameSchema,
   nextFreeHouseNo,
   noticeSchema,
   paymentSchema,
@@ -17,18 +18,22 @@ import {
   summarizeFund,
   type Action,
 } from '@/core';
-import { inviteUrl } from '@/lib/links';
 import { logger } from '@/lib/logger';
 import { storage } from '@/lib/storage';
 
 import type { DataSource } from '../source';
-import type { Group, NoticeSummary, PublicCollection, PublicPage } from '../types';
+import type { DeletedGroup, Group, LeadershipOffer, NoticeSummary, PublicCollection, PublicPage } from '../types';
 
-import { DEMO_VERSION, createSeed, type DemoGroup, type DemoState } from './seed';
+import { DEMO_ME, DEMO_VERSION, createSeed, type DemoGroup, type DemoState } from './seed';
 
 const STORAGE_KEY = 'tt.demo';
 /** A short wait so loading states show the way they will with a real connection. */
 const DELAY_MS = 250;
+/** How long a deleted group can still be brought back. */
+const KEEP_DELETED_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How long a helper invite link stays open. */
+const INVITE_DAYS = 7;
 
 function fail(code: string): never {
   throw new Error(code);
@@ -66,11 +71,11 @@ export function createDemoSource(): DataSource {
   }
 
   function group(s: DemoState, groupId: string): DemoGroup {
-    return s.groups.find((g) => g.id === groupId && !g.deleted) ?? fail('not_found');
+    return s.groups.find((g) => g.id === groupId && !g.deletedAt) ?? fail('not_found');
   }
 
   function bySlug(s: DemoState, slug: string): DemoGroup {
-    return s.groups.find((g) => g.slug === slug && !g.deleted) ?? fail('not_found');
+    return s.groups.find((g) => g.slug === slug && !g.deletedAt) ?? fail('not_found');
   }
 
   function allow(g: DemoGroup, action: Action) {
@@ -96,18 +101,46 @@ export function createDemoSource(): DataSource {
       .map(({ acks, ...n }) => ({ ...n, ackCount: acks.length, householdCount: g.households.length }));
   }
 
+  function purgeOn(deletedAt: string): Date {
+    return new Date(new Date(deletedAt).getTime() + KEEP_DELETED_DAYS * DAY_MS);
+  }
+
+  function restorable(g: DemoGroup, now = new Date()): boolean {
+    return !!g.deletedAt && g.role === 'leader' && purgeOn(g.deletedAt) > now;
+  }
+
+  function activeGroups(s: DemoState) {
+    return s.groups.filter((g) => !g.deletedAt);
+  }
+
+  function offerFor(s: DemoState, token: string): { g: DemoGroup; offer: LeadershipOffer } {
+    const g = activeGroups(s).find((x) => x.leadershipOffer?.token === token) ?? fail('invitation_invalid');
+    return { g, offer: g.leadershipOffer! };
+  }
+
+  function helperInviteFor(s: DemoState, token: string, now = new Date()): DemoGroup {
+    return (
+      activeGroups(s).find((x) => x.helperInvites.some((i) => i.token === token && new Date(i.expiresAt) > now)) ??
+      fail('invitation_invalid')
+    );
+  }
+
   function publicCollection(g: DemoGroup, c: DemoGroup['collections'][number]): PublicCollection {
     const { payments, exemptIds: _exempt, ...rest } = c;
-    const totals = new Map<string, { houseNo: string; amount: number }>();
+    const totals = new Map<string, { houseNo: string; amount: number; edited: boolean }>();
     for (const p of payments) {
       const key = p.householdId ?? `left:${p.houseNo}`;
       const current = totals.get(key);
-      totals.set(key, { houseNo: p.houseNo, amount: (current?.amount ?? 0) + p.amount });
+      totals.set(key, {
+        houseNo: p.houseNo,
+        amount: (current?.amount ?? 0) + p.amount,
+        edited: (current?.edited ?? false) || p.edits.length > 0,
+      });
     }
     const order = contributedHouseNumbers(payments);
     const contributions = order.map((houseNo) => {
       const total = [...totals.values()].find((t) => t.houseNo === houseNo);
-      return { houseNo, amount: c.showAmounts ? (total?.amount ?? null) : null };
+      return { houseNo, amount: c.showAmounts ? (total?.amount ?? null) : null, edited: total?.edited ?? false };
     });
     return { ...rest, contributions, collected: payments.reduce((sum, p) => sum + p.amount, 0) };
   }
@@ -117,13 +150,13 @@ export function createDemoSource(): DataSource {
 
     async currentUser() {
       const s = await load();
-      return s.signedIn ? { id: 'u1', name: 'Tổ trưởng' } : null;
+      return s.signedIn ? { id: 'u1', name: DEMO_ME } : null;
     },
     async signIn() {
       const s = await load();
       s.signedIn = true;
       await save();
-      return { id: 'u1', name: 'Tổ trưởng' };
+      return { id: 'u1', name: DEMO_ME };
     },
     async signOut() {
       const s = await load();
@@ -133,14 +166,14 @@ export function createDemoSource(): DataSource {
 
     async listMyGroups() {
       const s = await load();
-      return s.groups.filter((g) => !g.deleted).map(toGroup);
+      return activeGroups(s).map(toGroup);
     },
     async getGroup(groupId) {
       return toGroup(group(await load(), groupId));
     },
     async createGroup(input) {
       const s = await load();
-      if (s.groups.filter((g) => !g.deleted).length >= LIMITS.groupsPerUser) fail('limit_groups');
+      if (activeGroups(s).length >= LIMITS.groupsPerUser) fail('limit_groups');
       const info = groupSchema.parse(input);
       const account = fundAccountSchema.parse(input);
       const id = newId(s, 'g');
@@ -150,7 +183,10 @@ export function createDemoSource(): DataSource {
         ...info,
         ...account,
         role: 'leader',
-        deleted: false,
+        deletedAt: null,
+        leaderName: DEMO_ME,
+        leadershipOffer: null,
+        helperInvites: [],
         households: [],
         collections: [],
         expenses: [],
@@ -177,7 +213,28 @@ export function createDemoSource(): DataSource {
       const g = group(await load(), groupId);
       allow(g, 'group.delete');
       if (typedName.trim() !== g.name) fail('confirm_name_mismatch');
-      g.deleted = true;
+      g.deletedAt = new Date().toISOString();
+      g.leadershipOffer = null;
+      await save();
+    },
+    async listDeletedGroups() {
+      const s = await load();
+      return s.groups
+        .filter((g) => restorable(g))
+        .sort((a, b) => b.deletedAt!.localeCompare(a.deletedAt!))
+        .map((g): DeletedGroup => ({
+          id: g.id,
+          name: g.name,
+          deletedAt: g.deletedAt!,
+          purgeOn: purgeOn(g.deletedAt!).toISOString(),
+        }));
+    },
+    async restoreGroup(groupId) {
+      const s = await load();
+      const g = s.groups.find((x) => x.id === groupId) ?? fail('not_found');
+      if (!restorable(g)) fail('leader_only');
+      if (activeGroups(s).length >= LIMITS.groupsPerUser) fail('limit_groups');
+      g.deletedAt = null;
       await save();
     },
     async listHelpers(groupId) {
@@ -187,18 +244,80 @@ export function createDemoSource(): DataSource {
       const g = group(await load(), groupId);
       allow(g, 'helper.invite');
       if (g.helpers.length >= LIMITS.helpersPerGroup) fail('limit_helpers');
-      return inviteUrl(`${g.slug}-${Date.now().toString(36)}`);
+      const now = Date.now();
+      const token = `${g.slug}-${now.toString(36)}`;
+      g.helperInvites = [
+        ...g.helperInvites.filter((i) => new Date(i.expiresAt).getTime() > now),
+        { token, expiresAt: new Date(now + INVITE_DAYS * DAY_MS).toISOString() },
+      ];
+      await save();
+      return token;
+    },
+    async getHelperInvite(token) {
+      const g = helperInviteFor(await load(), token);
+      return { token, groupName: g.name, leaderName: g.leaderName };
+    },
+    async acceptHelperInvite(token, displayName) {
+      // The sample has one person, so pressing "Vào tổ" here plays the invited person's part:
+      // they join as a helper under the name typed, and you stay the leader.
+      const s = await load();
+      const g = helperInviteFor(s, token);
+      const { displayName: name } = memberNameSchema.parse({ displayName });
+      if (g.helpers.length >= LIMITS.helpersPerGroup) fail('limit_helpers');
+      g.helpers.push({ id: newId(s, 'u'), name });
+      g.helperInvites = g.helperInvites.filter((i) => i.token !== token);
+      await save();
+      return g.id;
     },
     async removeHelper(groupId, helperId) {
       const g = group(await load(), groupId);
       allow(g, 'helper.remove');
       g.helpers = g.helpers.filter((h) => h.id !== helperId);
+      if (g.leadershipOffer?.helper.id === helperId) g.leadershipOffer = null;
       await save();
     },
     async restoreHelper(groupId, helper) {
       const g = group(await load(), groupId);
       if (!g.helpers.some((h) => h.id === helper.id)) g.helpers.push(helper);
       await save();
+    },
+
+    async getLeadershipOffer(groupId) {
+      return group(await load(), groupId).leadershipOffer;
+    },
+    async offerLeadership(groupId, helperId) {
+      const g = group(await load(), groupId);
+      allow(g, 'group.transfer');
+      const helper = g.helpers.find((h) => h.id === helperId) ?? fail('not_a_helper');
+      const offer: LeadershipOffer = {
+        token: `${g.slug}-${Date.now().toString(36)}`,
+        helper: { ...helper },
+        createdAt: new Date().toISOString(),
+      };
+      g.leadershipOffer = offer;
+      await save();
+      return offer;
+    },
+    async cancelLeadershipOffer(groupId) {
+      const g = group(await load(), groupId);
+      allow(g, 'group.transfer');
+      g.leadershipOffer = null;
+      await save();
+    },
+    async getLeadershipInvite(token) {
+      const { g, offer } = offerFor(await load(), token);
+      return { token, groupId: g.id, groupName: g.name, helperName: offer.helper.name };
+    },
+    async acceptLeadership(token) {
+      // The sample has one person, so pressing "Nhận" here plays the helper's part:
+      // the helper becomes leader and you stay on as a helper.
+      const { g, offer } = offerFor(await load(), token);
+      g.helpers = [...g.helpers.filter((h) => h.id !== offer.helper.id), { id: 'u1', name: DEMO_ME }];
+      g.leaderName = offer.helper.name;
+      g.role = 'helper';
+      g.leadershipOffer = null;
+      await save();
+      return g.id;
     },
 
     async listHouseholds(groupId) {
@@ -240,7 +359,8 @@ export function createDemoSource(): DataSource {
       const g = group(await load(), groupId);
       if (!g.households.some((h) => h.id === household.id)) g.households.push(household);
       for (const c of g.collections) {
-        for (const p of c.payments) if (p.householdId === null && p.houseNo === household.houseNo) p.householdId = household.id;
+        for (const p of c.payments)
+          if (p.householdId === null && p.houseNo === household.houseNo) p.householdId = household.id;
       }
       await save();
     },
@@ -258,9 +378,19 @@ export function createDemoSource(): DataSource {
         }
         if (g.households.length >= LIMITS.householdsPerGroup) fail('limit_households');
         const houseNo = existing
-          ? nextFreeHouseNo(item.houseNo, g.households.map((h) => h.houseNo))
+          ? nextFreeHouseNo(
+              item.houseNo,
+              g.households.map((h) => h.houseNo),
+            )
           : item.houseNo;
-        g.households.push({ id: newId(s, 'h'), houseNo, name: item.name, phone: item.phone, proxyPhone: item.proxyPhone, note: '' });
+        g.households.push({
+          id: newId(s, 'h'),
+          houseNo,
+          name: item.name,
+          phone: item.phone,
+          proxyPhone: item.proxyPhone,
+          note: '',
+        });
         added += 1;
       }
       await save();
@@ -308,20 +438,38 @@ export function createDemoSource(): DataSource {
       collection(g, collectionId).lockedAt = locked ? new Date().toISOString() : null;
       await save();
     },
-    async recordPayment(groupId, collectionId, householdId, input) {
+    async recordPayment(groupId, collectionId, householdId, input, clientId) {
       const s = await load();
       const g = group(s, groupId);
       allow(g, 'payment.record');
       const c = collection(g, collectionId);
+      const already = clientId ? c.payments.find((p) => p.clientId === clientId) : undefined;
+      if (already) return already.id;
       if (c.lockedAt) fail('collection_locked');
       if (c.payments.some((p) => p.householdId === householdId)) fail('payments_one_per_household');
       const value = paymentSchema.parse(input);
       const household = g.households.find((h) => h.id === householdId) ?? fail('not_found');
       const id = newId(s, 'p');
-      c.payments.push({ id, householdId, houseNo: household.houseNo, ...value });
+      c.payments.push({ id, householdId, houseNo: household.houseNo, ...value, edits: [], clientId });
       c.exemptIds = c.exemptIds.filter((x) => x !== householdId);
       await save();
       return id;
+    },
+    async editPayment(groupId, collectionId, paymentId, input) {
+      const g = group(await load(), groupId);
+      allow(g, 'payment.record');
+      const c = collection(g, collectionId);
+      if (c.lockedAt) fail('collection_locked');
+      const payment = c.payments.find((p) => p.id === paymentId) ?? fail('not_found');
+      const value = paymentSchema.parse(input);
+      if (value.amount !== payment.amount) {
+        payment.edits = [
+          ...payment.edits,
+          { at: new Date().toISOString(), by: DEMO_ME, fromAmount: payment.amount, toAmount: value.amount },
+        ];
+      }
+      Object.assign(payment, value);
+      await save();
     },
     async removePayment(groupId, collectionId, paymentId) {
       const g = group(await load(), groupId);
@@ -343,12 +491,13 @@ export function createDemoSource(): DataSource {
     async listExpenses(groupId) {
       return [...group(await load(), groupId).expenses].sort((a, b) => b.spentOn.localeCompare(a.spentOn));
     },
-    async createExpense(groupId, input) {
+    async createExpense(groupId, input, photos = []) {
       const s = await load();
       const g = group(s, groupId);
       allow(g, 'expense.record');
+      if (photos.length > LIMITS.photosPerExpense) fail('limit_photos');
       const id = newId(s, 'e');
-      g.expenses.push({ id, ...expenseSchema.parse(input) });
+      g.expenses.push({ id, ...expenseSchema.parse(input), photos: [...photos] });
       await save();
       return id;
     },
@@ -438,7 +587,10 @@ export function createDemoSource(): DataSource {
       if (!matchesLastFour(lastFour, [household.phone, household.proxyPhone])) {
         s.failedTries[householdId] = [...(s.failedTries[householdId] ?? []), now.toISOString()];
         await save();
-        const nowLocked = ackLockedUntil(s.failedTries[householdId].map((at) => new Date(at)), now);
+        const nowLocked = ackLockedUntil(
+          s.failedTries[householdId].map((at) => new Date(at)),
+          now,
+        );
         return nowLocked ? { status: 'locked', until: nowLocked.toISOString() } : { status: 'wrong' };
       }
       if (!s.consented.includes(householdId)) {
@@ -451,6 +603,12 @@ export function createDemoSource(): DataSource {
       delete s.failedTries[householdId];
       await save();
       return { status: 'ok', houseNo: household.houseNo };
+    },
+
+    async resetSample() {
+      state = createSeed();
+      state.signedIn = true;
+      await save();
     },
   };
   return source;

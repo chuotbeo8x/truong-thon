@@ -7,3 +7,11 @@
 - Thêm hướng dẫn và script cài máy chủ trên VPS (`deploy/vps/`).
 - Làm đẹp giao diện: màu xanh biển số nhà, phông Be Vietnam Pro, số nhà vẽ như biển số, thẻ trắng, số dư quỹ to rõ.
 - Thiết kế lại phần nhìn: dải xanh đầu các màn chính, số dư quỹ và link cho các nhà nằm trên dải, thẻ nổi bo tròn, icon cho thông báo, khoản thu, khoản chi.
+- Sửa số tiền đã ghi: lưu lại mỗi lần sửa (ai sửa, lúc nào, từ bao nhiêu thành bao nhiêu), trang các nhà hiện chữ "Đã sửa".
+- Ảnh hoá đơn cho khoản chi: chụp hoặc chọn tối đa 3 ảnh, tự thu nhỏ, các nhà cũng xem được.
+- Nút gửi qua Zalo cho từng thông báo và từng khoản thu.
+- Ghi tiền nộp, miễn nộp, đã báo tận nơi khi mất mạng; có mạng thì tự gửi, không ghi trùng.
+- Xuất file Excel: tổng quỹ, hộ dân, mỗi khoản thu một trang, khoản chi (chỉ tổ trưởng).
+- Chuyển quyền tổ trưởng cho người giúp việc qua link; tổ trưởng cũ ở lại làm người giúp.
+- Lấy lại tổ đã xoá trong 30 ngày ở trang Tổ của tôi.
+- Mở link mời người giúp: thấy tên tổ, nhập tên của mình trong tổ rồi bấm Vào tổ.

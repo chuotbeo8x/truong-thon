@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Link2, Send } from '@/components/ui/icons';
+import { Link2 } from '@/components/ui/icons';
 import { useTranslation } from 'react-i18next';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Icon, Text, useToast } from '@/components/ui';
+import { Button, Icon, Text } from '@/components/ui';
+import { ShareButton } from '@/features/share/share-button';
 import { publicPageUrl } from '@/lib/links';
 
 /**
@@ -12,15 +13,7 @@ import { publicPageUrl } from '@/lib/links';
  */
 export function PublicLinkCard({ slug }: { slug: string }) {
   const { t } = useTranslation();
-  const toast = useToast();
   const url = publicPageUrl(slug);
-  const share = async () => {
-    try {
-      await Share.share({ message: url, url });
-    } catch {
-      toast(t('share.failed'));
-    }
-  };
   return (
     <View className="gap-3 rounded-xl bg-brand-foreground/10 p-3">
       <View className="flex-row items-start gap-3">
@@ -38,14 +31,7 @@ export function PublicLinkCard({ slug }: { slug: string }) {
         </View>
       </View>
       <View className="flex-row gap-2">
-        <Button
-          className="flex-1"
-          variant="inverse"
-          size="sm"
-          icon={Send}
-          label={t('actions.shareZalo')}
-          onPress={() => void share()}
-        />
+        <ShareButton className="flex-1" variant="inverse" size="sm" url={url} />
         <Button
           variant="onBand"
           size="sm"

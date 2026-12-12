@@ -34,6 +34,11 @@ export const groupSchema = z.object({
     .regex(new RegExp(`^[A-Z0-9]{${LIMITS.groupCodeMin},${LIMITS.groupCodeMax}}$`), 'validation.groupCode'),
 });
 
+/** The name a helper goes by inside the group. */
+export const memberNameSchema = z.object({
+  displayName: z.string().trim().min(1, required).max(LIMITS.nameMax, tooLong),
+});
+
 export const fundAccountSchema = z.object({
   bankBin: z.string().refine((bin) => findBank(bin) !== undefined, 'validation.bank'),
   accountNo: z.string().trim().regex(/^[0-9A-Za-z]{4,19}$/, 'validation.accountNo'),

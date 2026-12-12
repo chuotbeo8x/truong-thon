@@ -18,6 +18,7 @@ import {
 import type { PublicPage } from '@/data';
 import { CollectionLineText } from '@/features/public/collection-line-text';
 import { FundSummary } from '@/features/fund/fund-summary';
+import { ReceiptPhotos } from '@/features/fund/receipt-photos';
 import { NoticeCard } from '@/features/notices/notice-card';
 import { DemoBanner } from '@/features/public/demo-banner';
 import { usePublicPage } from '@/features/public/public';
@@ -96,6 +97,11 @@ function PublicBody({ page }: { page: PublicPage }) {
                   subtitle={formatDate(e.spentOn)}
                   right={<Text className="font-semibold tabular-nums">{formatMoney(e.amount)}</Text>}
                 />
+                {e.photos.length > 0 ? (
+                  <View className="px-4 pb-3">
+                    <ReceiptPhotos photos={e.photos} />
+                  </View>
+                ) : null}
               </View>
             ))}
           </ListGroup>

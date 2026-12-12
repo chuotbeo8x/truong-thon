@@ -32,10 +32,12 @@ import {
   useSetExempt,
 } from '@/features/fund/fund';
 import { PaymentSheet } from '@/features/fund/payment-sheet';
+import { ShareButton } from '@/features/share/share-button';
+import { collectionPageUrl } from '@/lib/links';
 import { useGroup } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useHouseholds } from '@/features/households/households';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, formatTime } from '@/lib/format';
 
 type Filter = 'unpaid' | 'paid' | 'exempt';
 
@@ -69,6 +71,7 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
   const [filter, setFilter] = useState<Filter>('unpaid');
   const [paying, setPaying] = useState<HouseholdRow | null>(null);
   const [viewing, setViewing] = useState<{ household: HouseholdRow | null; payment: Payment } | null>(null);
+  const [editing, setEditing] = useState<{ household: HouseholdRow | null; payment: Payment } | null>(null);
   const role = group.data?.role ?? null;
   const locked = !!collection.lockedAt;
   const mayRecord = can(role, 'payment.record') && !locked;
@@ -104,6 +107,7 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
                 onPress: () =>
                   record.mutate({
                     householdId: household.id,
+                    houseNo: household.houseNo,
                     input: { amount: payment.amount, method: payment.method, paidOn: payment.paidOn },
                   }),
               }
@@ -173,7 +177,14 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
                     key={payment.id}
                     house={household.houseNo}
                     title={household.name || t('household.houseNo', { houseNo: household.houseNo })}
-                    subtitle={[methodLabel(payment), formatDate(payment.paidOn)].join(' · ')}
+                    subtitle={[
+                      methodLabel(payment),
+                      formatDate(payment.paidOn),
+                      payment.edits.length > 0 ? t('public.editedShort') : null,
+                      payment.pending ? t('offline.notSent') : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                     right={<Text className="font-semibold">{formatMoney(payment.amount)}</Text>}
                     onPress={() => setViewing({ household, payment })}
                   />
@@ -219,6 +230,9 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
       </Section>
 
       <View className="gap-2">
+        {group.data ? (
+          <ShareButton url={collectionPageUrl(group.data.slug, collection.id)} text={collection.name} />
+        ) : null}
         <Button
           variant="secondary"
           label={t('collection.showQr')}
@@ -241,6 +255,14 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
       </View>
 
       {paying ? <PaymentSheet collection={collection} household={paying} onClose={() => setPaying(null)} /> : null}
+      {editing ? (
+        <PaymentSheet
+          collection={collection}
+          household={editing.household ?? { id: '', houseNo: editing.payment.houseNo, name: '' }}
+          payment={editing.payment}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
       <Sheet
         open={!!viewing}
         onClose={() => setViewing(null)}
@@ -250,13 +272,43 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           <>
             <Text variant="money">{formatMoney(viewing.payment.amount)}</Text>
             <Text>{[methodLabel(viewing.payment), formatDate(viewing.payment.paidOn)].join(' · ')}</Text>
-            {mayRecord ? (
-              <Button
-                variant="secondary"
-                label={t('collection.removePayment')}
-                loading={remove.isPending}
-                onPress={() => undoPayment(viewing.household, viewing.payment)}
-              />
+            {viewing.payment.edits.length > 0 ? (
+              <View className="gap-1 rounded-lg bg-warning/10 p-3">
+                <Text className="font-semibold">{t('collection.editHistory')}</Text>
+                {viewing.payment.edits.map((edit) => (
+                  <Text key={edit.at} variant="muted">
+                    {t('collection.editLine', {
+                      from: formatMoney(edit.fromAmount),
+                      to: formatMoney(edit.toAmount),
+                      by: edit.by,
+                      time: formatTime(edit.at),
+                      date: formatDate(edit.at),
+                    })}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+            {viewing.payment.pending ? (
+              <Text variant="muted" tone="warning">
+                {t('offline.notSentHint')}
+              </Text>
+            ) : mayRecord ? (
+              <View className="gap-2">
+                <Button
+                  variant="secondary"
+                  label={t('collection.editPayment')}
+                  onPress={() => {
+                    setEditing(viewing);
+                    setViewing(null);
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  label={t('collection.removePayment')}
+                  loading={remove.isPending}
+                  onPress={() => undoPayment(viewing.household, viewing.payment)}
+                />
+              </View>
             ) : null}
           </>
         ) : null}
