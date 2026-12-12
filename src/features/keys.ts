@@ -13,6 +13,7 @@ export const keys = {
   collections: (groupId: string) => ['g', groupId, 'collections'] as const,
   collection: (groupId: string, collectionId: string) => ['g', groupId, 'collection', collectionId] as const,
   expenses: (groupId: string) => ['g', groupId, 'expenses'] as const,
+  meterTemplates: (groupId: string) => ['g', groupId, 'meterTemplates'] as const,
   notices: (groupId: string) => ['g', groupId, 'notices'] as const,
   notice: (groupId: string, noticeId: string) => ['g', groupId, 'notice', noticeId] as const,
   publicPage: (slug: string) => ['public', slug] as const,

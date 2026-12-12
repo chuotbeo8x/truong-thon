@@ -17,16 +17,19 @@ import { useEditPayment, useRecordPayment, useRemovePayment, useSetExempt } from
 /**
  * Record that one household paid, or mark it as not collected from.
  * With `payment`, changes that payment instead; a new amount is kept in the payment's edits.
+ * `defaultAmount` fills the amount for a collection worked out per house, such as one by meter reading.
  */
 export function PaymentSheet({
   collection,
   household,
   payment,
+  defaultAmount,
   onClose,
 }: {
   collection: Collection;
   household: Pick<HouseholdRow, 'id' | 'houseNo' | 'name'>;
   payment?: Payment;
+  defaultAmount?: number | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -43,7 +46,7 @@ export function PaymentSheet({
     defaultValues: payment
       ? { amount: payment.amount, method: payment.method, paidOn: payment.paidOn }
       : {
-          amount: (collection.fixedAmount ?? undefined) as number,
+          amount: (defaultAmount ?? collection.fixedAmount ?? undefined) as number,
           method: 'cash' as const,
           paidOn: todayIso(),
         },

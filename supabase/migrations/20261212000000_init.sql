@@ -88,19 +88,41 @@ create table public.households (
 );
 create unique index households_house_no on public.households (group_id, public.house_key(house_no));
 
+-- A collection by meter reading as the leader set it up ("Tiền nước"). Each month copies its unit and charges.
+create table public.meter_templates (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups (id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  unit text not null check (char_length(btrim(unit)) between 1 and 20),
+  -- [{name, amount, basis: perUnit|perHouse, fee}], at most 10. Shape checked in src/core/schemas.ts.
+  charges jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(charges) = 'array' and jsonb_array_length(charges) <= 10),
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index meter_templates_group on public.meter_templates (group_id);
+
 create table public.collections (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null references public.groups (id) on delete cascade,
   name text not null check (char_length(btrim(name)) between 1 and 80),
-  kind text not null check (kind in ('fixed', 'voluntary')),
+  kind text not null check (kind in ('fixed', 'voluntary', 'meter')),
   fixed_amount bigint check (fixed_amount between 1000 and 100000000),
   due_on date,
   show_amounts boolean not null default false,
   locked_at timestamptz,
+  -- Only for kind 'meter': what the month was made from, its own copy of unit and charges, and its bills.
+  template_id uuid references public.meter_templates (id) on delete set null,
+  unit text check (char_length(btrim(unit)) between 1 and 20),
+  charges jsonb check (jsonb_typeof(charges) = 'array' and jsonb_array_length(charges) <= 10),
+  bill_amount bigint check (bill_amount between 1 and 100000000),
+  other_bills bigint check (other_bills between 0 and 100000000),
   created_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (kind = 'voluntary' or fixed_amount is not null)
+  check (kind <> 'fixed' or fixed_amount is not null),
+  check ((kind = 'meter') = (unit is not null and charges is not null))
 );
 create index collections_group on public.collections (group_id, created_at desc);
 
@@ -135,6 +157,24 @@ create table public.exemptions (
   updated_at timestamptz not null default now(),
   unique (collection_id, household_id)
 );
+
+-- One house's old and new meter readings in one month.
+create table public.meter_readings (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups (id) on delete cascade,
+  collection_id uuid not null references public.collections (id) on delete cascade,
+  -- Set to null when the household is deleted; house_no stays so the month's sums do not change.
+  household_id uuid references public.households (id) on delete set null,
+  house_no text not null,
+  prev bigint check (prev between 0 and 99999999),
+  curr bigint check (curr between 0 and 99999999),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (prev is null or curr is null or curr >= prev)
+);
+create unique index meter_readings_one_per_household on public.meter_readings (collection_id, household_id)
+  where household_id is not null;
+create index meter_readings_collection on public.meter_readings (collection_id);
 
 create table public.expenses (
   id uuid primary key default gen_random_uuid(),
@@ -206,8 +246,8 @@ create index audit_log_entity on public.audit_log (entity_id, created_at desc);
 do $$
 declare t text;
 begin
-  foreach t in array array['groups', 'group_members', 'invitations', 'households', 'collections', 'payments',
-    'exemptions', 'expenses', 'notices', 'acknowledgements', 'ack_attempts', 'audit_log']
+  foreach t in array array['groups', 'group_members', 'invitations', 'households', 'meter_templates', 'collections',
+    'payments', 'exemptions', 'meter_readings', 'expenses', 'notices', 'acknowledgements', 'ack_attempts', 'audit_log']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('create trigger %I before update on public.%I for each row execute function public.set_updated_at()',
@@ -267,6 +307,19 @@ create policy collections_edit on public.collections for update to authenticated
   using (public.is_member(group_id)) with check (public.is_member(group_id));
 create policy collections_delete on public.collections for delete to authenticated using (public.is_leader(group_id));
 
+create policy meter_templates_read on public.meter_templates for select to authenticated using (public.is_member(group_id));
+create policy meter_templates_create on public.meter_templates for insert to authenticated
+  with check (public.is_leader(group_id) and created_by = auth.uid());
+create policy meter_templates_edit on public.meter_templates for update to authenticated
+  using (public.is_leader(group_id)) with check (public.is_leader(group_id));
+create policy meter_templates_delete on public.meter_templates for delete to authenticated using (public.is_leader(group_id));
+
+create policy meter_readings_read on public.meter_readings for select to authenticated using (public.is_member(group_id));
+create policy meter_readings_create on public.meter_readings for insert to authenticated with check (public.is_member(group_id));
+create policy meter_readings_edit on public.meter_readings for update to authenticated
+  using (public.is_member(group_id)) with check (public.is_member(group_id));
+create policy meter_readings_delete on public.meter_readings for delete to authenticated using (public.is_member(group_id));
+
 create policy payments_read on public.payments for select to authenticated using (public.is_member(group_id));
 create policy payments_create on public.payments for insert to authenticated
   with check (public.is_member(group_id) and recorded_by = auth.uid());
@@ -310,6 +363,13 @@ language plpgsql security definer set search_path = public as $$
 declare v_group uuid;
 begin
   -- Nested ifs: plpgsql cannot read a field the row does not have, even behind an "and".
+  if tg_table_name = 'collections' then
+    if new.template_id is not null then
+      select group_id into v_group from public.meter_templates where id = new.template_id;
+      if v_group is distinct from new.group_id then raise exception 'wrong_group' using errcode = 'P0001'; end if;
+    end if;
+    return new;
+  end if;
   if tg_table_name = 'acknowledgements' then
     select group_id into v_group from public.notices where id = new.notice_id;
   else
@@ -334,6 +394,10 @@ create trigger expenses_same_group before insert or update on public.expenses
   for each row execute function public.check_same_group();
 create trigger acks_same_group before insert or update on public.acknowledgements
   for each row execute function public.check_same_group();
+create trigger collections_same_group before insert or update on public.collections
+  for each row execute function public.check_same_group();
+create trigger meter_readings_same_group before insert or update on public.meter_readings
+  for each row execute function public.check_same_group();
 
 -- Payments copy the house number at the time of recording (shown as "Hộ đã rời" later).
 create or replace function public.fill_payment_house_no() returns trigger
@@ -347,6 +411,8 @@ end;
 $$;
 create trigger payments_house_no before insert on public.payments
   for each row execute function public.fill_payment_house_no();
+create trigger meter_readings_house_no before insert on public.meter_readings
+  for each row execute function public.fill_payment_house_no();
 
 -- A locked collection takes no new payments, expenses or exemptions; only the leader unlocks it.
 create or replace function public.guard_locked_collection() returns trigger
@@ -356,6 +422,12 @@ begin
   if tg_table_name = 'collections' then
     if old.locked_at is not null and new.locked_at is null and not public.is_leader(new.group_id) then
       raise exception 'leader_only' using errcode = 'P0001';
+    end if;
+    -- A locked month's bills stay as they were.
+    if old.locked_at is not null and new.locked_at is not null
+       and (new.bill_amount, new.other_bills, new.unit, new.charges)
+           is distinct from (old.bill_amount, old.other_bills, old.unit, old.charges) then
+      raise exception 'collection_locked' using errcode = 'P0001';
     end if;
     return new;
   end if;
@@ -373,6 +445,8 @@ create trigger expenses_locked before insert or update or delete on public.expen
   for each row execute function public.guard_locked_collection();
 create trigger exemptions_locked before insert or delete on public.exemptions
   for each row execute function public.guard_locked_collection();
+create trigger meter_readings_locked before insert or update or delete on public.meter_readings
+  for each row execute function public.guard_locked_collection();
 
 -- Limits from the spec.
 create or replace function public.guard_limits() returns trigger
@@ -382,6 +456,12 @@ begin
   if tg_table_name = 'households' then
     if (select count(*) from public.households where group_id = new.group_id) >= 2000 then
       raise exception 'limit_households' using errcode = 'P0001';
+    end if;
+    return new;
+  end if;
+  if tg_table_name = 'meter_templates' then
+    if (select count(*) from public.meter_templates where group_id = new.group_id) >= 20 then
+      raise exception 'limit_meter_templates' using errcode = 'P0001';
     end if;
     return new;
   end if;
@@ -399,6 +479,8 @@ $$;
 create trigger households_limit before insert on public.households
   for each row execute function public.guard_limits();
 create trigger group_members_limit before insert on public.group_members
+  for each row execute function public.guard_limits();
+create trigger meter_templates_limit before insert on public.meter_templates
   for each row execute function public.guard_limits();
 
 -- Notices: the public page says "Đã sửa lúc …" after an edit.
@@ -568,6 +650,31 @@ end;
 $$;
 revoke execute on function public.purge_deleted_groups() from public, anon, authenticated;
 
+-- A new month from a saved meter collection: copies its unit and charges, and takes each house's
+-- old reading from the latest month made from it. Members only (leader or helper), checked by the policies.
+create or replace function public.create_meter_month(p_template_id uuid, p_name text) returns uuid
+language plpgsql security invoker set search_path = public as $$
+declare
+  v_template public.meter_templates;
+  v_last uuid;
+  v_id uuid;
+begin
+  select * into v_template from public.meter_templates where id = p_template_id;
+  if v_template.id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select id into v_last from public.collections
+  where template_id = p_template_id order by created_at desc limit 1;
+  insert into public.collections (group_id, name, kind, show_amounts, template_id, unit, charges, created_by)
+  values (v_template.group_id, btrim(p_name), 'meter', true, v_template.id, v_template.unit, v_template.charges, auth.uid())
+  returning id into v_id;
+  insert into public.meter_readings (group_id, collection_id, household_id, house_no, prev)
+  select v_template.group_id, v_id, h.id, h.house_no,
+         (select coalesce(r.curr, r.prev) from public.meter_readings r
+          where r.collection_id = v_last and r.household_id = h.id)
+  from public.households h where h.group_id = v_template.group_id;
+  return v_id;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Public page: anyone with the link. House numbers only, never names or phones.
 -- ---------------------------------------------------------------------------
@@ -598,13 +705,22 @@ language sql stable security definer set search_path = public as $$
       select jsonb_agg(jsonb_build_object(
         'id', c.id, 'name', c.name, 'kind', c.kind, 'fixedAmount', c.fixed_amount, 'dueOn', c.due_on,
         'locked', c.locked_at is not null,
+        'showAmounts', c.show_amounts,
+        -- Meter months: the readings are shown like the sheet put up by the stairs (house numbers only).
+        'meter', case when c.kind = 'meter' then jsonb_build_object(
+          'templateId', c.template_id, 'unit', c.unit, 'charges', c.charges,
+          'billAmount', c.bill_amount, 'otherBills', c.other_bills,
+          'readings', coalesce((
+            select jsonb_agg(jsonb_build_object('householdId', r.household_id, 'houseNo', r.house_no,
+                                                'prev', r.prev, 'curr', r.curr))
+            from public.meter_readings r where r.collection_id = c.id), '[]'::jsonb)) end,
         'collected', coalesce((select sum(p.amount) from public.payments p where p.collection_id = c.id), 0),
         'spent', coalesce((select sum(e.amount) from public.expenses e where e.collection_id = c.id), 0),
         'contributions', coalesce((
           select jsonb_agg(jsonb_build_object(
             'houseNo', p.house_no,
             'left', p.household_id is null,
-            'amount', case when c.show_amounts and c.kind = 'fixed' then p.amount end,
+            'amount', case when c.show_amounts and c.kind in ('fixed', 'meter') then p.amount end,
             'editCount', p.edit_count,
             'updatedAt', p.updated_at))
           from public.payments p where p.collection_id = c.id), '[]'::jsonb),
@@ -680,6 +796,7 @@ grant execute on function public.invitation_preview(text) to authenticated;
 grant execute on function public.offer_leadership(uuid, uuid) to authenticated;
 grant execute on function public.delete_group(uuid, text) to authenticated;
 grant execute on function public.restore_group(uuid) to authenticated;
+grant execute on function public.create_meter_month(uuid, text) to authenticated;
 grant execute on function public.member_role(uuid) to authenticated;
 grant execute on function public.is_member(uuid) to authenticated;
 grant execute on function public.is_leader(uuid) to authenticated;

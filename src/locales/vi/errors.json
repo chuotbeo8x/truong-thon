@@ -25,7 +25,12 @@
     "accountNo": "Số tài khoản chưa đúng.",
     "date": "Ngày chưa đúng. Ví dụ: 20/12/2026.",
     "dateTime": "Ngày giờ họp chưa đúng.",
-    "time": "Giờ chưa đúng. Ví dụ: 19:30."
+    "time": "Giờ chưa đúng. Ví dụ: 19:30.",
+    "chargeAmount": "Số tiền phải là số nguyên lớn hơn 0.",
+    "tooManyCharges": "Mỗi mẫu có tối đa 10 phụ thu.",
+    "reading": "Chỉ số là số nguyên, từ 0 trở lên.",
+    "readingBelowPrev": "Số mới nhỏ hơn số cũ. Bạn xem lại nhé.",
+    "prevMissing": "Cần có số cũ."
   },
   "import": {
     "missingHouseNo": "Thiếu số nhà",
@@ -39,5 +44,6 @@
     "wrong": "Số không khớp với nhà này. Nhờ tổ trưởng kiểm tra lại số điện thoại.",
     "locked": "Nhập sai nhiều lần. Thử lại lúc {{time}}.",
     "noPhone": "Nhờ tổ trưởng thêm số điện thoại cho nhà mình."
-  }
+  },
+  "limitMeterTemplates": "Mỗi tổ có tối đa 20 mẫu khoản thu."
 }

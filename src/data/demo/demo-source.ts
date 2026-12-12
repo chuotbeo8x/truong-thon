@@ -11,18 +11,30 @@ import {
   houseNumberKey,
   matchesLastFour,
   memberNameSchema,
+  meterHouseholdIds,
+  meterReadingsSchema,
+  meterTemplateSchema,
   nextFreeHouseNo,
   noticeSchema,
   paymentSchema,
   sortByHouseNumber,
   summarizeFund,
   type Action,
+  type MeterReadingRow,
 } from '@/core';
 import { logger } from '@/lib/logger';
 import { storage } from '@/lib/storage';
 
 import type { DataSource } from '../source';
-import type { DeletedGroup, Group, LeadershipOffer, NoticeSummary, PublicCollection, PublicPage } from '../types';
+import type {
+  DeletedGroup,
+  Group,
+  HouseholdRow,
+  LeadershipOffer,
+  NoticeSummary,
+  PublicCollection,
+  PublicPage,
+} from '../types';
 
 import { DEMO_ME, DEMO_VERSION, createSeed, type DemoGroup, type DemoState } from './seed';
 
@@ -118,6 +130,14 @@ export function createDemoSource(): DataSource {
     return { g, offer: g.leadershipOffer! };
   }
 
+  /** Last month's new reading for this house (or its old one, if it was not read), matched by id then house number. */
+  function lastReading(readings: MeterReadingRow[], h: HouseholdRow): number | null {
+    const row =
+      readings.find((r) => r.householdId === h.id) ??
+      readings.find((r) => houseNumberKey(r.houseNo) === houseNumberKey(h.houseNo));
+    return row ? (row.curr ?? row.prev) : null;
+  }
+
   function helperInviteFor(s: DemoState, token: string, now = new Date()): DemoGroup {
     return (
       activeGroups(s).find((x) => x.helperInvites.some((i) => i.token === token && new Date(i.expiresAt) > now)) ??
@@ -187,6 +207,7 @@ export function createDemoSource(): DataSource {
         leaderName: DEMO_ME,
         leadershipOffer: null,
         helperInvites: [],
+        meterTemplates: [],
         households: [],
         collections: [],
         expenses: [],
@@ -352,6 +373,7 @@ export function createDemoSource(): DataSource {
       for (const c of g.collections) {
         for (const p of c.payments) if (p.householdId === householdId) p.householdId = null;
         c.exemptIds = c.exemptIds.filter((id) => id !== householdId);
+        for (const r of c.meter?.readings ?? []) if (r.householdId === householdId) r.householdId = null;
       }
       await save();
     },
@@ -361,6 +383,8 @@ export function createDemoSource(): DataSource {
       for (const c of g.collections) {
         for (const p of c.payments)
           if (p.householdId === null && p.houseNo === household.houseNo) p.householdId = household.id;
+        for (const r of c.meter?.readings ?? [])
+          if (r.householdId === null && r.houseNo === household.houseNo) r.householdId = household.id;
       }
       await save();
     },
@@ -406,7 +430,7 @@ export function createDemoSource(): DataSource {
           ...c,
           paidCount: new Set(payments.map((p) => p.householdId).filter((id) => id && ids.has(id))).size,
           exemptCount: exemptIds.length,
-          householdCount: g.households.length,
+          householdCount: c.meter ? meterHouseholdIds(c.meter, ids).size : g.households.length,
           collected: payments.reduce((sum, p) => sum + p.amount, 0),
         }));
     },
@@ -428,9 +452,89 @@ export function createDemoSource(): DataSource {
         createdAt: new Date().toISOString(),
         payments: [],
         exemptIds: [],
+        meter: null,
       });
       await save();
       return id;
+    },
+    async listMeterTemplates(groupId) {
+      return [...group(await load(), groupId).meterTemplates].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    },
+    async saveMeterTemplate(groupId, templateId, input) {
+      const s = await load();
+      const g = group(s, groupId);
+      allow(g, 'meter.template');
+      const value = meterTemplateSchema.parse(input);
+      if (templateId) {
+        const template = g.meterTemplates.find((x) => x.id === templateId) ?? fail('not_found');
+        Object.assign(template, value);
+        await save();
+        return templateId;
+      }
+      if (g.meterTemplates.length >= LIMITS.meterTemplatesPerGroup) fail('limit_meter_templates');
+      const id = newId(s, 't');
+      g.meterTemplates.push({ id, ...value, createdAt: new Date().toISOString() });
+      await save();
+      return id;
+    },
+    async createMeterMonth(groupId, templateId, name) {
+      const s = await load();
+      const g = group(s, groupId);
+      allow(g, 'collection.create');
+      const template = g.meterTemplates.find((x) => x.id === templateId) ?? fail('not_found');
+      const last = g.collections
+        .filter((c) => c.meter?.templateId === templateId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]?.meter;
+      const id = newId(s, 'c');
+      g.collections.push({
+        id,
+        name: name.trim().slice(0, LIMITS.collectionNameMax),
+        kind: 'meter',
+        fixedAmount: null,
+        dueOn: null,
+        showAmounts: true,
+        lockedAt: null,
+        createdAt: new Date().toISOString(),
+        payments: [],
+        exemptIds: [],
+        meter: {
+          templateId,
+          unit: template.unit,
+          charges: template.charges.map((c) => ({ ...c })),
+          billAmount: null,
+          otherBills: null,
+          readings: sortByHouseNumber(g.households).map((h) => ({
+            householdId: h.id,
+            houseNo: h.houseNo,
+            prev: last ? lastReading(last.readings, h) : null,
+            curr: null,
+          })),
+        },
+      });
+      await save();
+      return id;
+    },
+    async saveMeterReadings(groupId, collectionId, input) {
+      const g = group(await load(), groupId);
+      allow(g, 'meter.read');
+      const c = collection(g, collectionId);
+      if (!c.meter) fail('not_found');
+      if (c.lockedAt) fail('collection_locked');
+      const value = meterReadingsSchema.parse(input);
+      const byId = new Map(g.households.map((h) => [h.id, h]));
+      const typed = value.readings.flatMap((r) => {
+        const h = byId.get(r.householdId);
+        return h ? [{ householdId: h.id, houseNo: h.houseNo, prev: r.prev, curr: r.curr }] : [];
+      });
+      const typedIds = new Set(typed.map((r) => r.householdId));
+      c.meter = {
+        ...c.meter,
+        billAmount: value.billAmount,
+        otherBills: value.otherBills,
+        // Households that left keep their row; everyone typed on the screen is replaced.
+        readings: [...c.meter.readings.filter((r) => !r.householdId || !typedIds.has(r.householdId)), ...typed],
+      };
+      await save();
     },
     async setCollectionLocked(groupId, collectionId, locked) {
       const g = group(await load(), groupId);

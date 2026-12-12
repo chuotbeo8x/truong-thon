@@ -41,7 +41,10 @@ export const memberNameSchema = z.object({
 
 export const fundAccountSchema = z.object({
   bankBin: z.string().refine((bin) => findBank(bin) !== undefined, 'validation.bank'),
-  accountNo: z.string().trim().regex(/^[0-9A-Za-z]{4,19}$/, 'validation.accountNo'),
+  accountNo: z
+    .string()
+    .trim()
+    .regex(/^[0-9A-Za-z]{4,19}$/, 'validation.accountNo'),
   accountName: z.string().trim().min(1, required).max(LIMITS.nameMax, tooLong),
 });
 
@@ -78,6 +81,60 @@ export const expenseSchema = z.object({
   spentOn: z.iso.date({ message: 'validation.date' }),
 });
 
+const chargeAmount = z
+  .number({ message: 'validation.chargeAmount' })
+  .int('validation.chargeAmount')
+  .min(1, 'validation.chargeAmount')
+  .max(LIMITS.amountMax, 'validation.chargeAmount');
+
+/** A saved way of counting, such as "Tiền nước": its name, unit and extra lines. */
+export const meterTemplateSchema = z.object({
+  // Room is left for " tháng 12/2026" in each month's name.
+  name: z
+    .string()
+    .trim()
+    .min(1, required)
+    .max(LIMITS.collectionNameMax - 20, tooLong),
+  unit: z.string().trim().min(1, required).max(LIMITS.meterUnitMax, tooLong),
+  charges: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, required).max(LIMITS.nameMax, tooLong),
+        amount: chargeAmount,
+        basis: z.enum(['perUnit', 'perHouse']),
+        fee: z.boolean(),
+      }),
+    )
+    .max(LIMITS.meterChargesPerTemplate, 'validation.tooManyCharges'),
+});
+
+const reading = z
+  .number({ message: 'validation.reading' })
+  .int('validation.reading')
+  .min(0, 'validation.reading')
+  .max(LIMITS.meterReadingMax, 'validation.reading')
+  .nullable();
+
+/** One month's bills and readings. A house left without a new reading owes nothing yet. */
+export const meterReadingsSchema = z.object({
+  billAmount: amount.nullable(),
+  otherBills: z
+    .number({ message: 'validation.amountRange' })
+    .int('validation.amountRange')
+    .min(0, 'validation.amountRange')
+    .max(LIMITS.amountMax, 'validation.amountRange')
+    .nullable(),
+  readings: z.array(
+    z
+      .object({ householdId: z.string(), houseNo: z.string(), prev: reading, curr: reading })
+      .refine((r) => r.prev === null || r.curr === null || r.curr >= r.prev, {
+        message: 'validation.readingBelowPrev',
+        path: ['curr'],
+      })
+      .refine((r) => r.curr === null || r.prev !== null, { message: 'validation.prevMissing', path: ['prev'] }),
+  ),
+});
+
 export const noticeSchema = z.object({
   title: z.string().trim().min(1, required).max(LIMITS.noticeTitleMax, tooLong),
   body: z.string().trim().max(LIMITS.noticeBodyMax, tooLong).default(''),
@@ -93,3 +150,5 @@ export type CollectionInput = z.input<typeof collectionSchema>;
 export type PaymentInput = z.input<typeof paymentSchema>;
 export type ExpenseInput = z.input<typeof expenseSchema>;
 export type NoticeInput = z.input<typeof noticeSchema>;
+export type MeterTemplateInput = z.input<typeof meterTemplateSchema>;
+export type MeterReadingsInput = z.input<typeof meterReadingsSchema>;

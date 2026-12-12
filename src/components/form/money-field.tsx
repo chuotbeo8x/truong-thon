@@ -16,11 +16,13 @@ export function MoneyField<T extends FieldValues, TOut extends FieldValues = T>(
   name,
   label,
   hint,
+  optional,
 }: {
   control: Control<T, unknown, TOut>;
   name: Path<T>;
   label: string;
   hint?: string;
+  optional?: boolean;
 }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
@@ -28,7 +30,7 @@ export function MoneyField<T extends FieldValues, TOut extends FieldValues = T>(
   const [text, setText] = useState(() => group(field.value as number | null));
   const error = errorText(fieldState.error?.message);
   return (
-    <FormField label={label} hint={hint} error={error}>
+    <FormField label={label} optionalLabel={optional ? t('form.optional') : undefined} hint={hint} error={error}>
       <Input
         value={text}
         inputMode="numeric"

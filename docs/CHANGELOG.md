@@ -13,5 +13,6 @@
 - Ghi tiền nộp, miễn nộp, đã báo tận nơi khi mất mạng; có mạng thì tự gửi, không ghi trùng.
 - Xuất file Excel: tổng quỹ, hộ dân, mỗi khoản thu một trang, khoản chi (chỉ tổ trưởng).
 - Chuyển quyền tổ trưởng cho người giúp việc qua link; tổ trưởng cũ ở lại làm người giúp.
+- Thu theo chỉ số (như tiền nước): lưu một lần, mỗi tháng bấm tạo, ghi số cũ số mới là ra tiền từng nhà, có phụ thu, tiền công người thu, khoản dư của tổ.
 - Lấy lại tổ đã xoá trong 30 ngày ở trang Tổ của tôi.
 - Mở link mời người giúp: thấy tên tổ, nhập tên của mình trong tổ rồi bấm Vào tổ.

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { sortByHouseNumber } from '@/core';
+import { computeMeterBill, meterUnits, sortByHouseNumber } from '@/core';
 import { buildWorkbook, type Cell, type SheetData } from '@/core/xlsx';
 import { data, type CollectionDetail, type Expense, type Group, type HouseholdRow } from '@/data';
 import { todayIso } from '@/lib/dates';
@@ -42,9 +42,11 @@ export function groupSheets(t: Translate, { group, households, collections, expe
     ],
     ...collections.map(({ collection: c, payments, exemptIds }) => [
       c.lockedAt ? `${c.name} (${t('export.locked')})` : c.name,
-      c.kind === 'fixed' && c.fixedAmount
-        ? t('export.kindFixed', { amount: formatMoney(c.fixedAmount) })
-        : t('export.kindVoluntary'),
+      c.meter
+        ? t('collection.meter')
+        : c.kind === 'fixed' && c.fixedAmount
+          ? t('export.kindFixed', { amount: formatMoney(c.fixedAmount) })
+          : t('export.kindVoluntary'),
       c.dueOn ? formatDate(c.dueOn) : null,
       payments.length,
       exemptIds.length,
@@ -61,7 +63,9 @@ export function groupSheets(t: Translate, { group, households, collections, expe
     ],
   };
 
-  const collectionSheets: SheetData[] = collections.map(({ collection, payments, exemptIds }) => {
+  const collectionSheets: SheetData[] = collections.map((detail) => {
+    if (detail.collection.meter) return meterSheet(t, detail, sorted);
+    const { collection, payments, exemptIds } = detail;
     const byHousehold = new Map(payments.map((p) => [p.householdId, p]));
     const rows: Cell[][] = sorted.map((h) => {
       const p = byHousehold.get(h.id);
@@ -120,6 +124,77 @@ export function groupSheets(t: Translate, { group, households, collections, expe
   };
 
   return [{ name: t('export.sheetSummary'), rows: summary }, householdSheet, ...collectionSheets, expenseSheet];
+}
+
+/** A collection by meter reading: each house's readings and what it owes beside whether it paid, then the month's totals. */
+function meterSheet(
+  t: Translate,
+  { collection, payments, exemptIds }: CollectionDetail,
+  sorted: HouseholdRow[],
+): SheetData {
+  const meter = collection.meter!;
+  const bill = computeMeterBill(meter);
+  const method = (m: 'cash' | 'transfer') => (m === 'cash' ? t('collection.cash') : t('collection.transfer'));
+  const readingOf = new Map(meter.readings.map((r) => [r.householdId ?? `#${r.houseNo}`, r]));
+  const dueOf = new Map(bill.dues.map((d) => [d.householdId ?? `#${d.houseNo}`, d.total]));
+  const byHousehold = new Map(payments.map((p) => [p.householdId, p]));
+  const line = (key: string, houseNo: string, name: string | null, paymentKey: string | null): Cell[] => {
+    const r = readingOf.get(key);
+    const used = r ? meterUnits(r) : null;
+    const due = dueOf.get(key) ?? null;
+    const p =
+      paymentKey === null
+        ? payments.find((x) => x.householdId === null && x.houseNo === houseNo)
+        : byHousehold.get(paymentKey);
+    const status = p
+      ? t('export.statusPaid')
+      : used === null
+        ? t('meter.notRead')
+        : paymentKey && exemptIds.includes(paymentKey)
+          ? t('export.statusExempt')
+          : t('export.statusUnpaid');
+    return [
+      houseNo,
+      name,
+      r?.prev ?? null,
+      r?.curr ?? null,
+      used,
+      bill.unitPrice ? due : null,
+      status,
+      p?.amount ?? null,
+      p ? method(p.method) : null,
+      p ? formatDate(p.paidOn) : null,
+    ];
+  };
+  const current = new Set(sorted.map((h) => h.id));
+  const leftKeys = meter.readings.filter((r) => !r.householdId || !current.has(r.householdId));
+  return {
+    name: collection.name,
+    header: true,
+    rows: [
+      [
+        t('export.houseNo'),
+        t('export.name'),
+        t('meter.colPrev'),
+        t('meter.colCurr'),
+        t('meter.colUsed'),
+        t('meter.colDue'),
+        t('export.status'),
+        t('export.amount'),
+        t('export.method'),
+        t('export.paidOn'),
+      ],
+      ...sorted.map((h) => line(h.id, h.houseNo, h.name, h.id)),
+      ...leftKeys.map((r) => line(r.householdId ?? `#${r.houseNo}`, r.houseNo, t('public.householdLeft'), null)),
+      [],
+      [t('meter.billAmount'), meter.billAmount],
+      [t('meter.otherBills'), meter.otherBills],
+      [t('meter.totalUnits'), bill.totalUnits],
+      [t('meter.unitPrice', { unit: meter.unit }), bill.unitPrice || null],
+      [t('meter.totalDue'), bill.totalDue],
+      [t('meter.surplus'), bill.surplus],
+    ],
+  };
 }
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

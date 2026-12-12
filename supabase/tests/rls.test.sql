@@ -127,6 +127,39 @@ select pg_temp.check(public.member_role(:'gid') = 'leader', 'helper is leader af
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check(public.member_role(:'gid') = 'helper', 'old leader is now a helper');
 
+-- Collections by meter reading. b is now the leader, a a helper.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect_error(format($q$insert into public.meter_templates (group_id, name, unit, created_by) values (%L, 'Tiền nước', 'khối', auth.uid())$q$, :'gid'), 'row-level security');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+insert into public.meter_templates (group_id, name, unit, charges, created_by)
+values (:'gid', 'Tiền nước', 'khối', '[{"name": "Điện bơm", "amount": 1000, "basis": "perUnit", "fee": false}]', auth.uid())
+returning id as tid \gset
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select public.create_meter_month(:'tid', 'Tiền nước tháng 11/2026') as m1 \gset
+select pg_temp.check((select count(*) from public.meter_readings where collection_id = :'m1' and prev is null) = 2, 'helper makes a month with a row per house');
+update public.meter_readings set prev = 100, curr = 110 where collection_id = :'m1' and household_id = :'h15';
+select pg_temp.expect_error(format($q$update public.meter_readings set curr = 90 where collection_id = %L and household_id = %L$q$, :'m1', :'h15'), 'meter_readings_check');
+update public.collections set bill_amount = 50000 where id = :'m1';
+select public.create_meter_month(:'tid', 'Tiền nước tháng 12/2026') as m2 \gset
+select pg_temp.check((select prev from public.meter_readings where collection_id = :'m2' and household_id = :'h15') = 110, 'next month starts from last month''s reading');
+select pg_temp.check((select unit = 'khối' and jsonb_array_length(charges) = 1 from public.collections where id = :'m2'), 'month copies the unit and charges');
+select pg_temp.expect_error(format($q$insert into public.collections (group_id, name, kind, created_by) values (%L, 'x', 'meter', auth.uid())$q$, :'gid'), 'collections_check');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+update public.collections set locked_at = now() where id = :'m1';
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select pg_temp.expect_error(format($q$update public.meter_readings set curr = 120 where collection_id = %L and household_id = %L$q$, :'m1', :'h15'), 'collection_locked');
+select pg_temp.expect_error(format($q$update public.collections set bill_amount = 1000 where id = %L$q$, :'m1'), 'collection_locked');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select pg_temp.expect_error(format($q$select public.create_meter_month(%L, 'x')$q$, :'tid'), 'not_found');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+insert into public.meter_templates (group_id, name, unit, created_by) select :'gid', 'Mẫu ' || i, 'khối', auth.uid() from generate_series(1, 19) i;
+select pg_temp.expect_error(format($q$insert into public.meter_templates (group_id, name, unit, created_by) values (%L, 'Mẫu 21', 'khối', auth.uid())$q$, :'gid'), 'limit_meter_templates');
+select pg_temp.act_as(null);
+select public.public_group(:'slug') as page \gset
+select pg_temp.check((:'page'::jsonb -> 'collections' -> 0 -> 'meter' ->> 'unit') = 'khối', 'public page has the month''s unit');
+select pg_temp.check(jsonb_array_length(:'page'::jsonb -> 'collections' -> 1 -> 'meter' -> 'readings') = 2, 'public page has the readings');
+select pg_temp.check(:'page' not like '%Nguyễn%', 'meter readings carry no names');
+
 -- Delete and restore.
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
 select pg_temp.expect_error(format($q$select public.delete_group(%L, 'Sai tên')$q$, :'gid'), 'confirm_name_mismatch');

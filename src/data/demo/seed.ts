@@ -1,6 +1,16 @@
-import type { Role } from '@/core';
+import { computeMeterBill, type MeterCharge, type Role } from '@/core';
 
-import type { Ack, Collection, Expense, Helper, HouseholdRow, LeadershipOffer, Notice, Payment } from '../types';
+import type {
+  Ack,
+  Collection,
+  Expense,
+  Helper,
+  HouseholdRow,
+  LeadershipOffer,
+  MeterTemplate,
+  Notice,
+  Payment,
+} from '../types';
 import { SAMPLE_RECEIPT } from './sample-receipt';
 
 /**
@@ -25,6 +35,7 @@ export interface DemoGroup {
   leadershipOffer: LeadershipOffer | null;
   /** Helper invite links not used yet. */
   helperInvites: { token: string; expiresAt: string }[];
+  meterTemplates: MeterTemplate[];
   households: HouseholdRow[];
   collections: (Collection & { payments: DemoPayment[]; exemptIds: string[] })[];
   expenses: Expense[];
@@ -46,7 +57,7 @@ export interface DemoState {
   nextId: number;
 }
 
-export const DEMO_VERSION = 4;
+export const DEMO_VERSION = 5;
 
 /** The person trying the sample: the sample group's leader. */
 export const DEMO_ME = 'Anh Tùng';
@@ -152,6 +163,8 @@ export function createSeed(now: Date = new Date()): DemoState {
     'h22',
   ];
 
+  const water = sampleWater(households, now, day, at);
+
   return {
     version: DEMO_VERSION,
     signedIn: false,
@@ -173,6 +186,7 @@ export function createSeed(now: Date = new Date()): DemoState {
         leaderName: DEMO_ME,
         leadershipOffer: null,
         helperInvites: [],
+        meterTemplates: [water.template],
         households,
         helpers: [{ id: 'u2', name: 'Chị Hoa (nhà số 7)' }],
         collections: [
@@ -187,6 +201,7 @@ export function createSeed(now: Date = new Date()): DemoState {
             createdAt: at(-12, 9),
             payments: tetPayments,
             exemptIds: ['h18'],
+            meter: null,
           },
           {
             id: 'c2',
@@ -199,7 +214,9 @@ export function createSeed(now: Date = new Date()): DemoState {
             createdAt: at(-32, 8),
             payments: floodPayments,
             exemptIds: [],
+            meter: null,
           },
+          ...water.collections,
         ],
         expenses: [
           {
@@ -261,6 +278,133 @@ export function createSeed(now: Date = new Date()): DemoState {
             acks: [],
           },
         ],
+      },
+    ],
+  };
+}
+
+const WATER_CHARGES: MeterCharge[] = [
+  { name: 'Điện bơm', amount: 1_000, basis: 'perUnit', fee: false },
+  { name: 'Điện cầu thang', amount: 5_000, basis: 'perHouse', fee: false },
+  { name: 'Công người thu', amount: 1_000, basis: 'perUnit', fee: true },
+];
+
+/** Water used per house last month and this month, in cubic metres. Made up. */
+const WATER_USE: [number, number][] = [
+  [9, 10],
+  [14, 12],
+  [6, 7],
+  [3, 3],
+  [11, 13],
+  [17, 16],
+  [8, 9],
+  [5, 4],
+  [12, 11],
+  [7, 8],
+  [10, 9],
+  [4, 6],
+  [13, 15],
+  [9, 8],
+  [6, 6],
+  [2, 1],
+  [11, 10],
+  [8, 9],
+  [15, 14],
+  [7, 7],
+  [10, 12],
+  [5, 5],
+  [12, 13],
+  [3, 4],
+];
+
+/** A water template with last month (all paid, locked) and this month (read, a few paid). */
+function sampleWater(
+  households: HouseholdRow[],
+  now: Date,
+  day: (offset: number) => string,
+  at: (offset: number, hour: number, minute?: number) => string,
+): { template: MeterTemplate; collections: DemoGroup['collections'] } {
+  const template: MeterTemplate = {
+    id: 't1',
+    name: 'Tiền nước',
+    unit: 'khối',
+    charges: WATER_CHARGES,
+    createdAt: at(-40, 9),
+  };
+  const monthName = (offset: number) => {
+    const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    return `Tiền nước tháng ${d.getMonth() + 1}/${d.getFullYear()}`;
+  };
+  const rows = households.map((h, index) => {
+    const [last, current] = WATER_USE[index % WATER_USE.length]!;
+    const start = 120 + index * 37;
+    return { h, start, mid: start + last, end: start + last + current };
+  });
+
+  const lastReadings = rows.map(({ h, start, mid }) => ({
+    householdId: h.id,
+    houseNo: h.houseNo,
+    prev: start,
+    curr: mid,
+  }));
+  const thisReadings = rows.map(({ h, mid, end }) => ({ householdId: h.id, houseNo: h.houseNo, prev: mid, curr: end }));
+  const units = (list: typeof lastReadings) => list.reduce((sum, r) => sum + (r.curr - r.prev), 0);
+  const setup = (list: typeof lastReadings, waterPerUnit: number, pumpPerUnit: number) => ({
+    templateId: template.id,
+    unit: template.unit,
+    charges: WATER_CHARGES,
+    billAmount: Math.round(units(list) * waterPerUnit),
+    otherBills: Math.round(units(list) * pumpPerUnit) + households.length * 5_000,
+    readings: list,
+  });
+  const lastSetup = setup(lastReadings, 9_791.4, 968.2);
+  const thisSetup = setup(thisReadings, 9_806.7, 951.3);
+
+  const paymentsFor = (s: typeof lastSetup, prefix: string, paidIds: string[], offset: number): Payment[] => {
+    const bill = computeMeterBill(s);
+    return bill.dues
+      .filter((d) => d.householdId && paidIds.includes(d.householdId))
+      .map((d, index) => ({
+        id: `${prefix}${index + 1}`,
+        householdId: d.householdId,
+        houseNo: d.houseNo,
+        amount: d.total,
+        method: index % 4 === 0 ? 'transfer' : 'cash',
+        paidOn: day(offset + Math.floor(index / 5)),
+        edits: [],
+      }));
+  };
+
+  const lastPaid = households.map((h) => h.id).filter((id) => id !== 'h17');
+  const thisPaid = ['h1', 'h3', 'h4', 'h8', 'h12', 'h20'];
+  return {
+    template,
+    collections: [
+      {
+        id: 'cw1',
+        name: monthName(-1),
+        kind: 'meter',
+        fixedAmount: null,
+        dueOn: day(-20),
+        showAmounts: true,
+        lockedAt: at(-18, 21),
+        createdAt: at(-33, 8),
+        payments: paymentsFor(lastSetup, 'pw', lastPaid, -30),
+        exemptIds: [],
+        meter: lastSetup,
+      },
+      {
+        id: 'cw2',
+        name: monthName(0),
+        kind: 'meter',
+        fixedAmount: null,
+        dueOn: day(8),
+        showAmounts: true,
+        lockedAt: null,
+        createdAt: at(-2, 8),
+        payments: paymentsFor(thisSetup, 'pv', thisPaid, -1),
+        exemptIds: [],
+        meter: thisSetup,
       },
     ],
   };

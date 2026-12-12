@@ -47,7 +47,11 @@
 | Số nhà | houseNo | House number |
 | Người nhận thay | proxy phone | Relative's phone |
 | Khoản thu | collection | Collection |
-| Mỗi hộ nộp / Tuỳ tâm | fixed / voluntary | Each household pays / Any amount |
+| Mỗi hộ nộp / Tuỳ tâm / Theo chỉ số | fixed / voluntary / meter | Each household pays / Any amount / By meter reading |
+| Khoản thu đã lưu (Tiền nước) | meter template | Saved collection |
+| Ghi chỉ số / Số cũ / Số mới | readings / prev / curr | Enter readings / Old / New |
+| Phụ thu | charge | Extra charge |
+| Dư tháng này / Dư cộng dồn | surplus | Surplus this month / so far |
 | Lần nộp | payment | Payment |
 | Không thu nhà này | exemption | Exempt |
 | Khoản chi | expense | Expense |

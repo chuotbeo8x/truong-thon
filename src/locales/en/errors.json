@@ -25,7 +25,12 @@
     "accountNo": "That account number doesn't look right.",
     "date": "That date isn't right. E.g. 20/12/2026.",
     "dateTime": "The meeting date or time isn't right.",
-    "time": "That time isn't right. E.g. 19:30."
+    "time": "That time isn't right. E.g. 19:30.",
+    "chargeAmount": "Enter a whole number above 0.",
+    "tooManyCharges": "A template can have at most 10 extra charges.",
+    "reading": "A reading is a whole number, 0 or more.",
+    "readingBelowPrev": "The new reading is below the old one. Please check.",
+    "prevMissing": "The old reading is needed."
   },
   "import": {
     "missingHouseNo": "House number missing",
@@ -39,5 +44,6 @@
     "wrong": "That number doesn't match this house. Ask the leader to check the phone number.",
     "locked": "Too many wrong tries. Try again at {{time}}.",
     "noPhone": "Ask the leader to add a phone number for your house."
-  }
+  },
+  "limitMeterTemplates": "A group can have at most 20 templates."
 }

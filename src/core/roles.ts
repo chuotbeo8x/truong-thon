@@ -13,6 +13,8 @@ export type Action =
   | 'collection.delete'
   | 'collection.lock'
   | 'collection.unlock'
+  | 'meter.template'
+  | 'meter.read'
   | 'notice.create'
   | 'payment.record'
   | 'expense.record'
@@ -27,6 +29,7 @@ const HELPER_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'household.viewContact',
   'collection.create',
   'collection.lock',
+  'meter.read',
   'notice.create',
   'payment.record',
   'expense.record',

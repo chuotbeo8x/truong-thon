@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { HandCoins, Receipt, Wallet } from '@/components/ui/icons';
+import { Gauge, HandCoins, Receipt, Wallet } from '@/components/ui/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -105,7 +105,7 @@ export default function FundTab() {
                       }
                     >
                       <View className="flex-row items-start gap-3">
-                        <IconTile icon={HandCoins} kind="income" />
+                        <IconTile icon={c.meter ? Gauge : HandCoins} kind="income" />
                         <View className="flex-1 gap-0.5">
                           <Text variant="subheading">{c.name}</Text>
                           <Text variant="muted">{line(c)}</Text>

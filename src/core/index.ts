@@ -8,6 +8,7 @@ export * from './fund';
 export * from './house-import';
 export * from './house-number';
 export * from './limits';
+export * from './meter';
 export * from './phone';
 export * from './roles';
 export * from './schemas';

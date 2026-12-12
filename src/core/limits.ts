@@ -19,4 +19,8 @@ export const LIMITS = {
   groupCodeMax: 6,
   ackMaxFails: 5,
   ackLockMinutes: 10,
+  meterChargesPerTemplate: 10,
+  meterTemplatesPerGroup: 20,
+  meterUnitMax: 20,
+  meterReadingMax: 99_999_999,
 } as const;

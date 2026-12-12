@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import type { CollectionInput, ExpenseInput, PaymentInput } from '@/core';
+import type { CollectionInput, ExpenseInput, MeterReadingsInput, MeterTemplateInput, PaymentInput } from '@/core';
 import { data, type CollectionDetail, type Expense } from '@/data';
 import { withPendingCollection } from '@/data/outbox';
 
@@ -30,6 +30,33 @@ export function useExpenses(groupId: string) {
 
 export function useCreateCollection(groupId: string) {
   return useGroupMutation(groupId, (input: CollectionInput) => data.createCollection(groupId, input));
+}
+
+export function useMeterTemplates(groupId: string) {
+  return useQuery({ queryKey: keys.meterTemplates(groupId), queryFn: () => data.listMeterTemplates(groupId) });
+}
+
+export function useSaveMeterTemplate(groupId: string, templateId: string | null) {
+  return useGroupMutation(groupId, (input: MeterTemplateInput) => data.saveMeterTemplate(groupId, templateId, input));
+}
+
+/** A new month from a saved template. Returns the new collection's id. */
+export function useCreateMeterMonth(groupId: string) {
+  return useGroupMutation(groupId, ({ templateId, name }: { templateId: string; name: string }) =>
+    data.createMeterMonth(groupId, templateId, name),
+  );
+}
+
+/** Saves a new template and makes its first month in one go. Returns the new collection's id. */
+export function useCreateMeterTemplate(groupId: string) {
+  return useGroupMutation(groupId, async ({ input, monthName }: { input: MeterTemplateInput; monthName: string }) => {
+    const templateId = await data.saveMeterTemplate(groupId, null, input);
+    return data.createMeterMonth(groupId, templateId, monthName);
+  });
+}
+
+export function useSaveMeterReadings(groupId: string, collectionId: string) {
+  return useGroupMutation(groupId, (input: MeterReadingsInput) => data.saveMeterReadings(groupId, collectionId, input));
 }
 
 export function useLockCollection(groupId: string, collectionId: string) {

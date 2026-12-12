@@ -1,4 +1,4 @@
-import type { MergeChoice, PaymentMethod, Role } from '@/core';
+import type { MergeChoice, MeterCharge, MeterReadingRow, PaymentMethod, Role } from '@/core';
 
 /** Shapes the screens work with. Both the sample data and the real server return these. */
 
@@ -40,12 +40,32 @@ export interface HouseholdRow {
 export interface Collection {
   id: string;
   name: string;
-  kind: 'fixed' | 'voluntary';
+  kind: 'fixed' | 'voluntary' | 'meter';
   fixedAmount: number | null;
   dueOn: string | null;
   showAmounts: boolean;
   lockedAt: string | null;
   createdAt: string;
+  /** Only for kind 'meter': what each house owes is worked out from these (src/core/meter.ts). */
+  meter: MeterSetup | null;
+}
+
+/** A saved way of counting, such as "Tiền nước". Each month's collection copies it when made. */
+export interface MeterTemplate {
+  id: string;
+  name: string;
+  unit: string;
+  charges: MeterCharge[];
+  createdAt: string;
+}
+
+export interface MeterSetup {
+  templateId: string;
+  unit: string;
+  charges: MeterCharge[];
+  billAmount: number | null;
+  otherBills: number | null;
+  readings: MeterReadingRow[];
 }
 
 export interface CollectionSummary extends Collection {

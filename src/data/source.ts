@@ -4,6 +4,8 @@ import type {
   FundAccountInput,
   GroupInput,
   HouseholdInput,
+  MeterReadingsInput,
+  MeterTemplateInput,
   NoticeInput,
   PaymentInput,
 } from '@/core';
@@ -21,6 +23,7 @@ import type {
   HelperInvite,
   LeadershipInvite,
   LeadershipOffer,
+  MeterTemplate,
   NoticeDetail,
   NoticeSummary,
   PublicCollection,
@@ -80,6 +83,14 @@ export interface DataSource {
   getCollection(groupId: string, collectionId: string): Promise<CollectionDetail>;
   createCollection(groupId: string, input: CollectionInput): Promise<string>;
   setCollectionLocked(groupId: string, collectionId: string, locked: boolean): Promise<void>;
+
+  // Collections worked out from meter readings (docs/features/thu-theo-chi-so.md)
+  listMeterTemplates(groupId: string): Promise<MeterTemplate[]>;
+  /** Creates a template when `templateId` is null. Months already made keep their copy. Returns its id. */
+  saveMeterTemplate(groupId: string, templateId: string | null, input: MeterTemplateInput): Promise<string>;
+  /** A new month from a template: old readings come from the template's last month. Returns the collection's id. */
+  createMeterMonth(groupId: string, templateId: string, name: string): Promise<string>;
+  saveMeterReadings(groupId: string, collectionId: string, input: MeterReadingsInput): Promise<void>;
   /**
    * `clientId` is made on the phone. Sending the same one twice (after an offline retry)
    * saves the payment once and returns the same id.

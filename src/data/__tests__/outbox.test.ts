@@ -96,6 +96,7 @@ describe('pending changes on screen', () => {
       showAmounts: true,
       lockedAt: null,
       createdAt: '2026-12-01',
+      meter: null,
     },
     payments: [],
     exemptIds: ['h1'],

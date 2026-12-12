@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { CheckCheck, Lock } from '@/components/ui/icons';
+import { CheckCheck, Gauge, Lock } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -21,11 +21,13 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
-import { can, householdStatuses } from '@/core';
+import { can, householdStatuses, meterDueFor, type MeterBill } from '@/core';
 import type { CollectionDetail, HouseholdRow, Payment } from '@/data';
 import { useCollectionLine } from '@/features/fund/collection-line';
+import { cumulativeSurplus, meterBillOf, owingHouseholds } from '@/features/fund/meter';
 import {
   useCollection,
+  useCollections,
   useLockCollection,
   useRecordPayment,
   useRemovePayment,
@@ -64,6 +66,10 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
   const group = useGroup(groupId);
   const line = useCollectionLine();
   const { collection, payments, exemptIds } = detail;
+  const collections = useCollections(groupId);
+  const bill = useMemo(() => meterBillOf(collection), [collection]);
+  const owing = useMemo(() => owingHouseholds(collection, households), [collection, households]);
+  const dueOf = (householdId: string) => (bill ? meterDueFor(bill, householdId) : null);
   const lock = useLockCollection(groupId, collection.id);
   const remove = useRemovePayment(groupId, collection.id);
   const record = useRecordPayment(groupId, collection.id);
@@ -79,7 +85,7 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
   const status = useMemo(() => {
     const byId = new Map(households.map((h) => [h.id, h]));
     const split = householdStatuses(
-      households,
+      owing,
       new Set(payments.map((p) => p.householdId).filter((id): id is string => !!id)),
       new Set(exemptIds),
     );
@@ -90,10 +96,10 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
       exempt: split.exempt.map((h) => byId.get(h.id)!),
       left: payments.filter((p) => !p.householdId),
     };
-  }, [households, payments, exemptIds]);
+  }, [households, owing, payments, exemptIds]);
 
   const collected = payments.reduce((sum, p) => sum + p.amount, 0);
-  const due = households.length - status.exempt.length;
+  const due = owing.length - status.exempt.length;
   const methodLabel = (p: Payment) => (p.method === 'cash' ? t('collection.cash') : t('collection.transfer'));
 
   const undoPayment = (household: HouseholdRow | null, payment: Payment) =>
@@ -138,6 +144,23 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           <Text variant="muted">{t('collection.exemptCount', { count: status.exempt.length })}</Text>
         ) : null}
       </Card>
+      {bill && collection.meter ? (
+        <MeterSummary
+          bill={bill}
+          unit={collection.meter.unit}
+          surplusTotal={cumulativeSurplus(collection, collections.data ?? [collection])}
+          notRead={households.length - owing.length}
+          onRead={
+            can(role, 'meter.read') && !locked
+              ? () =>
+                  router.push({
+                    pathname: '/g/[groupId]/collection/[collectionId]/readings',
+                    params: { groupId, collectionId: collection.id },
+                  })
+              : undefined
+          }
+        />
+      ) : null}
 
       <Section>
         <ChoiceGroup
@@ -160,6 +183,7 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
                   key={h.id}
                   house={h.houseNo}
                   title={h.name || t('household.houseNo', { houseNo: h.houseNo })}
+                  subtitle={dueOf(h.id) !== null ? t('meter.due', { amount: formatMoney(dueOf(h.id)!) }) : undefined}
                   onPress={mayRecord ? () => setPaying(h) : undefined}
                 />
               ))}
@@ -254,7 +278,14 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
         ) : null}
       </View>
 
-      {paying ? <PaymentSheet collection={collection} household={paying} onClose={() => setPaying(null)} /> : null}
+      {paying ? (
+        <PaymentSheet
+          collection={collection}
+          household={paying}
+          defaultAmount={dueOf(paying.id)}
+          onClose={() => setPaying(null)}
+        />
+      ) : null}
       {editing ? (
         <PaymentSheet
           collection={collection}
@@ -314,6 +345,54 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
         ) : null}
       </Sheet>
     </>
+  );
+}
+
+/** Units, price and what the group keeps, for a collection by meter reading. */
+function MeterSummary({
+  bill,
+  unit,
+  surplusTotal,
+  notRead,
+  onRead,
+}: {
+  bill: MeterBill;
+  unit: string;
+  surplusTotal: number | null;
+  notRead: number;
+  onRead?: () => void;
+}) {
+  const { t } = useTranslation();
+  const rows: [string, string][] = [
+    [t('meter.totalUnits'), `${bill.totalUnits} ${unit}`],
+    [t('meter.unitPrice', { unit }), bill.unitPrice ? formatMoney(bill.unitPrice) : t('meter.noBill')],
+    [t('meter.totalDue'), formatMoney(bill.totalDue)],
+  ];
+  if (bill.surplus !== null) rows.push([t('meter.surplus'), formatMoney(bill.surplus)]);
+  if (surplusTotal !== null) rows.push([t('meter.surplusTotal'), formatMoney(surplusTotal)]);
+  return (
+    <Card>
+      <View className="flex-row items-center gap-2">
+        <Icon as={Gauge} tone="muted" size={20} />
+        <Text variant="subheading" className="flex-1">
+          {t('collection.meter')}
+        </Text>
+      </View>
+      {rows.map(([label, value]) => (
+        <View key={label} className="flex-row items-baseline justify-between gap-3">
+          <Text variant="muted" className="flex-1">
+            {label}
+          </Text>
+          <Text className="font-semibold tabular-nums">{value}</Text>
+        </View>
+      ))}
+      {notRead > 0 ? (
+        <Text variant="muted" tone="warning">
+          {t('meter.notReadCount', { n: notRead })}
+        </Text>
+      ) : null}
+      {onRead ? <Button variant="secondary" label={t('meter.readings')} onPress={onRead} /> : null}
+    </Card>
   );
 }
 
