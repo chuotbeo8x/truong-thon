@@ -1094,8 +1094,9 @@ begin
 end;
 $$;
 
--- Only the functions meant for each audience can be called.
-revoke execute on all functions in schema public from public, anon;
+-- Only the functions meant for each audience can be called. Supabase also grants every new function to
+-- authenticated, so take it from them too and give back only the ones below.
+revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.public_group(text) to anon, authenticated;
 grant execute on function public.public_acknowledge(text, uuid, uuid, text, boolean, text) to anon, authenticated;
 grant execute on function public.public_vote(text, uuid, uuid, integer, text, boolean, text) to anon, authenticated;
