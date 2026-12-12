@@ -20,7 +20,7 @@ export function Checkbox({ checked, onChange, label, className }: CheckboxProps)
       <View
         className={cn(
           'h-6 w-6 items-center justify-center rounded-md border-2',
-          checked ? 'border-primary bg-primary' : 'border-text-muted bg-background',
+          checked ? 'border-primary bg-primary' : 'border-text-muted bg-surface',
         )}
       >
         {checked ? <Icon as={Check} tone="onPrimary" size={16} /> : null}

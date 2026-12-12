@@ -8,19 +8,34 @@ import { toAppError } from '@/lib/errors';
 import { cn } from '@/lib/cn';
 
 import { Button } from './button';
-import { Icon } from './icon';
+import { IconTile, type TileKind } from './icon-tile';
 import { Text } from './text';
 
 type Action = { label: string; onPress: () => void; icon?: LucideIcon };
 
 /** Nothing here yet: one sentence and the button for the first thing to do. */
-export function EmptyState({ icon, message, actions = [] }: { icon?: LucideIcon; message: string; actions?: Action[] }) {
+export function EmptyState({
+  icon,
+  kind,
+  message,
+  actions = [],
+}: {
+  icon?: LucideIcon;
+  kind?: TileKind;
+  message: string;
+  actions?: Action[];
+}) {
   return (
     <View className="items-center gap-4 px-4 py-12">
-      {icon ? <Icon as={icon} tone="muted" size={24} /> : null}
-      <Text className="text-center text-text-muted">{message}</Text>
+      {icon ? <IconTile icon={icon} kind={kind} size="lg" /> : null}
+      <Text className="max-w-80 text-center text-text-muted">{message}</Text>
       {actions.map((action, index) => (
-        <Button key={action.label} {...action} variant={index === 0 ? 'primary' : 'secondary'} className="self-stretch" />
+        <Button
+          key={action.label}
+          {...action}
+          variant={index === 0 ? 'primary' : 'secondary'}
+          className="self-stretch"
+        />
       ))}
     </View>
   );
@@ -46,7 +61,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <View className="gap-3" aria-busy>
       {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} className="h-16 w-full" />
+        <Skeleton key={index} className="h-20 w-full rounded-xl" />
       ))}
     </View>
   );

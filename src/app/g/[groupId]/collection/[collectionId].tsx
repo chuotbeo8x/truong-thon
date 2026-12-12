@@ -10,6 +10,7 @@ import {
   ChoiceGroup,
   EmptyState,
   Icon,
+  ListGroup,
   ListItem,
   Progress,
   QueryState,
@@ -23,7 +24,13 @@ import {
 import { can, householdStatuses } from '@/core';
 import type { CollectionDetail, HouseholdRow, Payment } from '@/data';
 import { useCollectionLine } from '@/features/fund/collection-line';
-import { useCollection, useLockCollection, useRecordPayment, useRemovePayment, useSetExempt } from '@/features/fund/fund';
+import {
+  useCollection,
+  useLockCollection,
+  useRecordPayment,
+  useRemovePayment,
+  useSetExempt,
+} from '@/features/fund/fund';
 import { PaymentSheet } from '@/features/fund/payment-sheet';
 import { useGroup } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
@@ -106,7 +113,9 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
     });
 
   const toggleLock = () =>
-    lock.mutate(!locked, { onSuccess: () => toast(locked ? t('collection.unlockedToast') : t('collection.lockedToast')) });
+    lock.mutate(!locked, {
+      onSuccess: () => toast(locked ? t('collection.unlockedToast') : t('collection.lockedToast')),
+    });
 
   return (
     <>
@@ -139,14 +148,14 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
         />
         {filter === 'unpaid' ? (
           status.unpaid.length === 0 ? (
-            <EmptyState icon={CheckCheck} message={t('collection.allPaid')} />
+            <EmptyState icon={CheckCheck} kind="income" message={t('collection.allPaid')} />
           ) : (
             <Rows>
               {status.unpaid.map((h) => (
                 <ListItem
                   key={h.id}
-                  title={t('household.houseNo', { houseNo: h.houseNo })}
-                  subtitle={h.name || undefined}
+                  house={h.houseNo}
+                  title={h.name || t('household.houseNo', { houseNo: h.houseNo })}
                   onPress={mayRecord ? () => setPaying(h) : undefined}
                 />
               ))}
@@ -162,8 +171,9 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
                 ...status.paid.map(({ household, payment }) => (
                   <ListItem
                     key={payment.id}
-                    title={t('household.houseNo', { houseNo: household.houseNo })}
-                    subtitle={[household.name, methodLabel(payment), formatDate(payment.paidOn)].filter(Boolean).join(' · ')}
+                    house={household.houseNo}
+                    title={household.name || t('household.houseNo', { houseNo: household.houseNo })}
+                    subtitle={[methodLabel(payment), formatDate(payment.paidOn)].join(' · ')}
                     right={<Text className="font-semibold">{formatMoney(payment.amount)}</Text>}
                     onPress={() => setViewing({ household, payment })}
                   />
@@ -171,8 +181,8 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
                 ...status.left.map((payment) => (
                   <ListItem
                     key={payment.id}
-                    title={t('household.houseNo', { houseNo: payment.houseNo })}
-                    subtitle={t('public.householdLeft')}
+                    house={payment.houseNo}
+                    title={t('public.householdLeft')}
                     right={<Text className="font-semibold">{formatMoney(payment.amount)}</Text>}
                     onPress={() => setViewing({ household: null, payment })}
                   />
@@ -189,8 +199,8 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
               {status.exempt.map((h) => (
                 <ListItem
                   key={h.id}
-                  title={t('household.houseNo', { houseNo: h.houseNo })}
-                  subtitle={h.name || undefined}
+                  house={h.houseNo}
+                  title={h.name || t('household.houseNo', { houseNo: h.houseNo })}
                   right={
                     mayRecord ? (
                       <Button
@@ -214,7 +224,10 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           label={t('collection.showQr')}
           onPress={() =>
             group.data &&
-            router.push({ pathname: '/t/[slug]/c/[collectionId]', params: { slug: group.data.slug, collectionId: collection.id } })
+            router.push({
+              pathname: '/t/[slug]/c/[collectionId]',
+              params: { slug: group.data.slug, collectionId: collection.id },
+            })
           }
         />
         {can(role, locked ? 'collection.unlock' : 'collection.lock') ? (
@@ -254,13 +267,13 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
 
 function Rows({ children }: { children: React.ReactNode[] }) {
   return (
-    <View className="rounded-lg border border-border">
+    <ListGroup>
       {children.map((child, index) => (
         <View key={index}>
           {index > 0 ? <Separator /> : null}
           {child}
         </View>
       ))}
-    </View>
+    </ListGroup>
   );
 }

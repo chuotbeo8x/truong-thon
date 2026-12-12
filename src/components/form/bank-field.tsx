@@ -31,7 +31,7 @@ export function BankField<T extends FieldValues, TOut extends FieldValues = T>({
         accessibilityLabel={label}
         onPress={() => setOpen(true)}
         className={cn(
-          'min-h-11 justify-center rounded-md border border-border bg-background px-3',
+          'min-h-12 justify-center rounded-md border border-border bg-surface px-3',
           error && 'border-danger',
         )}
       >
@@ -59,7 +59,7 @@ export function BankField<T extends FieldValues, TOut extends FieldValues = T>({
                 setOpen(false);
                 setQuery('');
               }}
-              className={cn('rounded-md', b.bin === field.value && 'bg-surface')}
+              className={cn('rounded-md', b.bin === field.value && 'bg-primary/10')}
             />
           ))}
         </View>

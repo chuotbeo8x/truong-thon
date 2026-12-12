@@ -14,4 +14,4 @@ export const data: DataSource = createDemoSource();
 export const DEMO_SLUG = 'tnxk';
 
 /** True while the app runs on sample data: pages show a "sample data" line and QR codes a do-not-pay warning. */
-export const IS_DEMO = true;
+export const IS_DEMO = data.kind === 'demo';

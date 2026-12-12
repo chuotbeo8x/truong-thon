@@ -98,7 +98,8 @@
     "viaSelf": "Confirmed at {{time}}, {{date}}",
     "printHint": "Print this sheet to take round to households that haven't seen it.",
     "printNow": "Print",
-    "printOnComputer": "Open this page on a computer to print."
+    "printOnComputer": "Open this page on a computer to print.",
+    "listTitle": "Recent notices"
   },
   "public": {
     "ackButton": "Our house has seen this",

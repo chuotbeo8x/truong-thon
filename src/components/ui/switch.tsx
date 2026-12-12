@@ -21,7 +21,7 @@ export function Switch({ value, onChange, label, hint }: SwitchProps) {
         {hint ? <Text variant="muted">{hint}</Text> : null}
       </View>
       <View className={cn('h-7 w-12 justify-center rounded-full px-1', value ? 'bg-primary' : 'bg-border')}>
-        <View className={cn('h-5 w-5 rounded-full bg-background', value && 'self-end')} />
+        <View className={cn('h-5 w-5 rounded-full bg-surface', value && 'self-end')} />
       </View>
     </Pressable>
   );

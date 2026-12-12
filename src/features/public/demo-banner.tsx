@@ -10,7 +10,7 @@ export function DemoBanner() {
   const { t } = useTranslation();
   if (!IS_DEMO) return null;
   return (
-    <View className="flex-row items-center gap-2 rounded-md border border-warning px-3 py-2">
+    <View className="flex-row items-center gap-3 rounded-xl bg-warning/10 px-3 py-3">
       <Icon as={Info} size={20} tone="warning" />
       <Text variant="muted" className="flex-1">
         {t('demo.banner')}

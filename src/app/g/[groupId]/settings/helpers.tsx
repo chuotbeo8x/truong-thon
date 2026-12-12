@@ -2,7 +2,19 @@ import { UserPlus } from '@/components/ui/icons';
 import { Share, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Card, EmptyState, ListItem, QueryState, Screen, Section, Separator, Text, useToast } from '@/components/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ListGroup,
+  ListItem,
+  QueryState,
+  Screen,
+  Section,
+  Separator,
+  Text,
+  useToast,
+} from '@/components/ui';
 import { LIMITS } from '@/core';
 import { useHelpers, useInviteLink, useRemoveHelper, useRestoreHelper } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
@@ -34,9 +46,9 @@ export default function HelpersScreen() {
       <QueryState query={helpers}>
         {(list) =>
           list.length === 0 ? (
-            <EmptyState icon={UserPlus} message={t('helpers.empty')} />
+            <EmptyState icon={UserPlus} kind="group" message={t('helpers.empty')} />
           ) : (
-            <View className="rounded-lg border border-border">
+            <ListGroup>
               {list.map((h, index) => (
                 <View key={h.id}>
                   {index > 0 ? <Separator /> : null}
@@ -60,7 +72,7 @@ export default function HelpersScreen() {
                   />
                 </View>
               ))}
-            </View>
+            </ListGroup>
           )
         }
       </QueryState>

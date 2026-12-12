@@ -3,7 +3,7 @@ import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
 import { cn } from '@/lib/cn';
 
-const textVariants = cva('text-base text-text', {
+const textVariants = cva('font-normal text-base text-text', {
   variants: {
     variant: {
       body: '',
@@ -12,7 +12,7 @@ const textVariants = cva('text-base text-text', {
       subheading: 'text-base font-semibold',
       muted: 'text-sm text-text-muted',
       caption: 'text-xs text-text-muted',
-      money: 'text-lg font-bold',
+      money: 'text-lg font-bold tabular-nums',
     },
     tone: {
       default: '',

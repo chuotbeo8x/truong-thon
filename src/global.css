@@ -2,33 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Token values (RGB channels). Light first, dark follows the device setting. */
+/* Token values (RGB channels). Light first, dark follows the device setting.
+   Primary is the blue of Vietnamese house-number plates: the app is about houses on a street. */
 @layer base {
   :root {
-    --primary: 79 70 229; /* indigo-600 */
+    --primary: 30 78 158; /* #1E4E9E plate blue */
     --primary-foreground: 255 255 255;
-    --background: 255 255 255;
-    --surface: 250 250 250; /* zinc-50 */
-    --text: 24 24 27; /* zinc-900 */
-    --text-muted: 113 113 122; /* zinc-500 */
-    --border: 228 228 231; /* zinc-200 */
-    --success: 22 163 74; /* green-600 */
-    --warning: 217 119 6; /* amber-600 */
-    --danger: 220 38 38; /* red-600 */
+    --brand: 30 78 158; /* header band: the street-name plate at the top of each main screen */
+    --brand-foreground: 255 255 255;
+    --background: 244 246 250; /* #F4F6FA screen */
+    --surface: 255 255 255; /* cards sit white on the screen */
+    --text: 22 32 51; /* #162033 */
+    --text-muted: 84 96 117; /* #546075 */
+    --border: 218 224 234; /* #DAE0EA */
+    --success: 21 122 58; /* #157A3A */
+    --warning: 168 83 7; /* #A85307 */
+    --danger: 196 22 46; /* #C4162E */
+    /* One colour per kind of thing, for icon tiles only, so a glance tells a notice from money in or out. */
+    --kind-notice: 180 83 9; /* #B45309 amber: notices */
+    --kind-income: 21 128 61; /* #15803D green: money collected */
+    --kind-expense: 190 18 60; /* #BE123C rose: money spent */
+    --kind-group: 109 40 217; /* #6D28D9 violet: groups and helpers */
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --primary: 129 140 248; /* indigo-400 */
-      --primary-foreground: 9 9 11;
-      --background: 9 9 11; /* zinc-950 */
-      --surface: 24 24 27; /* zinc-900 */
-      --text: 250 250 250; /* zinc-50 */
-      --text-muted: 161 161 170; /* zinc-400 */
-      --border: 39 39 42; /* zinc-800 */
-      --success: 74 222 128; /* green-400 */
-      --warning: 251 191 36; /* amber-400 */
-      --danger: 248 113 113; /* red-400 */
+      --primary: 142 176 240; /* #8EB0F0 */
+      --primary-foreground: 12 17 26;
+      --brand: 22 44 88; /* #162C58: deeper so the band stays calm at night */
+      --brand-foreground: 237 241 247;
+      --background: 12 17 26; /* #0C111A */
+      --surface: 21 28 40; /* #151C28 */
+      --text: 237 241 247; /* #EDF1F7 */
+      --text-muted: 154 166 184; /* #9AA6B8 */
+      --border: 38 48 66; /* #263042 */
+      --success: 92 211 138; /* #5CD38A */
+      --warning: 245 181 68; /* #F5B544 */
+      --danger: 255 122 133; /* #FF7A85 */
+      --kind-notice: 251 191 36;
+      --kind-income: 74 222 128;
+      --kind-expense: 251 113 133;
+      --kind-group: 167 139 250;
     }
   }
 }

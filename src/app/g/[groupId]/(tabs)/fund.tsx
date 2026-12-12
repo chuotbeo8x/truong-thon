@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Wallet } from '@/components/ui/icons';
+import { HandCoins, Receipt, Wallet } from '@/components/ui/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -8,6 +8,8 @@ import {
   Badge,
   Button,
   EmptyState,
+  IconTile,
+  ListGroup,
   ListItem,
   PressableCard,
   Progress,
@@ -60,6 +62,7 @@ export default function FundTab() {
   return (
     <GroupTabScreen
       title={t('tabs.fund')}
+      hero={collections.data?.length ? <FundSummary collected={collected} spent={spent} onBand /> : null}
       footer={
         collections.data?.length ? (
           <View className="flex-row gap-2">
@@ -78,12 +81,14 @@ export default function FundTab() {
           list.length === 0 ? (
             <EmptyState
               icon={Wallet}
+              kind="income"
               message={t('collection.empty')}
-              actions={can(role, 'collection.create') ? [{ label: t('collection.newTitle'), onPress: newCollection }] : []}
+              actions={
+                can(role, 'collection.create') ? [{ label: t('collection.newTitle'), onPress: newCollection }] : []
+              }
             />
           ) : (
             <>
-              <FundSummary collected={collected} spent={spent} />
               <Section title={t('fund.collections')}>
                 {list.map((c) => {
                   const due = c.householdCount - c.exemptCount;
@@ -92,19 +97,29 @@ export default function FundTab() {
                       key={c.id}
                       accessibilityLabel={c.name}
                       onPress={() =>
-                        router.push({ pathname: '/g/[groupId]/collection/[collectionId]', params: { groupId, collectionId: c.id } })
+                        router.push({
+                          pathname: '/g/[groupId]/collection/[collectionId]',
+                          params: { groupId, collectionId: c.id },
+                        })
                       }
                     >
-                      <View className="flex-row items-start gap-2">
-                        <Text variant="subheading" className="flex-1">
-                          {c.name}
-                        </Text>
+                      <View className="flex-row items-start gap-3">
+                        <IconTile icon={HandCoins} kind="income" />
+                        <View className="flex-1 gap-0.5">
+                          <Text variant="subheading">{c.name}</Text>
+                          <Text variant="muted">{line(c)}</Text>
+                        </View>
                         {c.lockedAt ? <Badge label={t('collection.locked')} /> : null}
                       </View>
-                      <Text variant="muted">{line(c)}</Text>
-                      <Text>{t('collection.paidCount', { paid: c.paidCount, total: due })}</Text>
-                      <Progress value={c.paidCount} max={due} />
-                      <Text className="font-semibold">{t('collection.collectedAmount', { amount: formatMoney(c.collected) })}</Text>
+                      <View className="gap-2">
+                        <View className="flex-row items-baseline justify-between gap-2">
+                          <Text variant="muted">{t('collection.paidCount', { paid: c.paidCount, total: due })}</Text>
+                          <Text className="font-bold tabular-nums">
+                            {t('collection.collectedAmount', { amount: formatMoney(c.collected) })}
+                          </Text>
+                        </View>
+                        <Progress value={c.paidCount} max={due} />
+                      </View>
                     </PressableCard>
                   );
                 })}
@@ -119,11 +134,13 @@ export default function FundTab() {
             list.length === 0 ? (
               <Text variant="muted">{t('expense.empty')}</Text>
             ) : (
-              <View className="rounded-lg border border-border">
+              <ListGroup>
                 {list.map((e, index) => (
                   <View key={e.id}>
                     {index > 0 ? <Separator /> : null}
                     <ListItem
+                      icon={Receipt}
+                      kind="expense"
                       title={e.note}
                       subtitle={formatDate(e.spentOn)}
                       right={<Text className="font-semibold">{formatMoney(e.amount)}</Text>}
@@ -131,7 +148,7 @@ export default function FundTab() {
                     />
                   </View>
                 ))}
-              </View>
+              </ListGroup>
             )
           }
         </QueryState>

@@ -5,25 +5,36 @@ import { cn } from '@/lib/cn';
 
 import { Text } from './text';
 
-const badgeVariants = cva('self-start rounded-full border px-2', {
+/** A short label on a soft tint of its colour; the words carry the meaning, the colour only helps. */
+const badgeVariants = cva('self-start rounded-full px-2.5 py-0.5', {
   variants: {
     tone: {
-      neutral: 'border-border bg-background',
-      success: 'border-success',
-      warning: 'border-warning',
-      danger: 'border-danger',
-      primary: 'border-primary',
+      neutral: 'bg-border/70',
+      success: 'bg-success/10',
+      warning: 'bg-warning/10',
+      danger: 'bg-danger/10',
+      primary: 'bg-primary/10',
     },
   },
   defaultVariants: { tone: 'neutral' },
 });
 
-const labelTone = { neutral: 'default', success: 'success', warning: 'warning', danger: 'danger', primary: 'primary' } as const;
+const labelTone = {
+  neutral: 'default',
+  success: 'success',
+  warning: 'warning',
+  danger: 'danger',
+  primary: 'primary',
+} as const;
 
-export function Badge({ label, tone, className }: VariantProps<typeof badgeVariants> & { label: string; className?: string }) {
+export function Badge({
+  label,
+  tone,
+  className,
+}: VariantProps<typeof badgeVariants> & { label: string; className?: string }) {
   return (
     <View className={cn(badgeVariants({ tone }), className)}>
-      <Text variant="caption" tone={labelTone[tone ?? 'neutral']} className="font-medium">
+      <Text variant="caption" tone={labelTone[tone ?? 'neutral']} className="font-semibold">
         {label}
       </Text>
     </View>

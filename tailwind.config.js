@@ -12,6 +12,7 @@ module.exports = {
     colors: {
       transparent: 'transparent',
       primary: { DEFAULT: color('primary'), foreground: color('primary-foreground') },
+      brand: { DEFAULT: color('brand'), foreground: color('brand-foreground') },
       background: color('background'),
       surface: color('surface'),
       text: { DEFAULT: color('text'), muted: color('text-muted') },
@@ -19,6 +20,12 @@ module.exports = {
       success: color('success'),
       warning: color('warning'),
       danger: { DEFAULT: color('danger'), foreground: color('primary-foreground') },
+      kind: {
+        notice: color('kind-notice'),
+        income: color('kind-income'),
+        expense: color('kind-expense'),
+        group: color('kind-group'),
+      },
     },
     fontSize: {
       xs: ['12px', { lineHeight: '18px' }],
@@ -28,15 +35,28 @@ module.exports = {
       xl: ['24px', { lineHeight: '34px' }],
       '2xl': ['30px', { lineHeight: '40px' }],
     },
+    // Be Vietnam Pro, one file per weight (Android and web can't pick a weight from one family).
+    // font-normal / font-medium / font-semibold / font-bold choose the file; there is no separate font-weight.
+    fontFamily: {
+      normal: ['BeVietnamPro_400Regular', 'system-ui', 'sans-serif'],
+      medium: ['BeVietnamPro_500Medium', 'system-ui', 'sans-serif'],
+      semibold: ['BeVietnamPro_600SemiBold', 'system-ui', 'sans-serif'],
+      bold: ['BeVietnamPro_700Bold', 'system-ui', 'sans-serif'],
+    },
+    fontWeight: {},
     borderRadius: {
       none: '0px',
       md: '8px',
       lg: '12px',
+      xl: '16px',
+      '2xl': '24px',
       full: '9999px',
     },
     extend: {
       maxWidth: { screen: '1024px' },
       minHeight: { textarea: '96px' },
+      // One soft shadow for anything that sits on the page (cards, list groups, the bar under the band).
+      boxShadow: { card: '0 1px 2px rgb(22 32 51 / 0.05), 0 4px 14px rgb(22 32 51 / 0.07)' },
     },
   },
   plugins: [],

@@ -21,3 +21,5 @@
 - 12/12/2026: Tiếng Việt và tiếng Anh, kiểm thiếu key (`npm run check-i18n`), ESLint chặn chữ viết cứng.
 - 12/12/2026: Bộ cài máy chủ `deploy/vps/`: cấu hình đi qua Traefik, khóa cổng cơ sở dữ liệu, script tạo bảng (đã thử trên Postgres), hẹn giờ xóa tổ quá 30 ngày, sao lưu mỗi đêm giữ 14 ngày.
 - 12/12/2026: Dựng màn hình trên dữ liệu mẫu tổ TNXK: đăng nhập, danh sách tổ, tạo tổ, thông báo (viết, xem ai đã biết, báo tận nơi, in A4), hộ (thêm, sửa, xoá có hoàn tác, dán từ Excel), quỹ (khoản thu, ghi nộp, miễn thu, khoá sổ, khoản chi), cài đặt tổ (tài khoản nhận quỹ, người giúp việc, xoá tổ), trang công khai (thông báo, xác nhận bằng 4 số, mã QR nộp quỹ riêng từng nhà). Bản xem thử trên điện thoại: https://claude.ai/artifact/SdRU2PbLiFkT7SQZkf1TrB
+- 12/12/2026: Làm đẹp toàn bộ giao diện (màu, phông, biển số nhà, thẻ trắng, số dư quỹ). Bản thử cùng link trên.
+- 12/12/2026: Thiết kế lại phần nhìn cho ra dáng app (dải xanh đầu màn, thẻ nổi, icon). Chưa đẩy lên GitHub.

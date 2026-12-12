@@ -9,6 +9,7 @@ import {
   Card,
   ChoiceGroup,
   EmptyState,
+  ListGroup,
   ListItem,
   Progress,
   QueryState,
@@ -46,7 +47,9 @@ export default function NoticeDetailScreen() {
           <Button
             variant="secondary"
             label={t('notice.print')}
-            onPress={() => router.push({ pathname: '/g/[groupId]/notice/[noticeId]/print', params: { groupId, noticeId } })}
+            onPress={() =>
+              router.push({ pathname: '/g/[groupId]/notice/[noticeId]/print', params: { groupId, noticeId } })
+            }
           />
         ) : null
       }
@@ -65,9 +68,7 @@ export default function NoticeDetailScreen() {
               {detail.notice.body ? <Text>{detail.notice.body}</Text> : null}
             </View>
             {detail.notice.needsAck ? (
-              <QueryState query={households}>
-                {(rows) => <AckSection detail={detail} households={rows} />}
-              </QueryState>
+              <QueryState query={households}>{(rows) => <AckSection detail={detail} households={rows} />}</QueryState>
             ) : (
               <Text variant="muted">{t('notice.noAckNeeded')}</Text>
             )}
@@ -102,7 +103,10 @@ function AckSection({ detail, households }: { detail: NoticeDetail; households: 
       {
         onSuccess: () =>
           toast(t('notice.toldToast', { houseNo: household.houseNo }), {
-            action: { label: t('actions.undo'), onPress: () => told.mutate({ householdId: household.id, told: false }) },
+            action: {
+              label: t('actions.undo'),
+              onPress: () => told.mutate({ householdId: household.id, told: false }),
+            },
           }),
       },
     );
@@ -126,42 +130,45 @@ function AckSection({ detail, households }: { detail: NoticeDetail; households: 
         notAcked.length === 0 ? (
           <EmptyState icon={CheckCheck} message={t('notice.allAcked')} />
         ) : (
-          <View className="rounded-lg border border-border">
+          <ListGroup>
             {notAcked.map((h, index) => (
               <View key={h.id}>
                 {index > 0 ? <Separator /> : null}
                 <ListItem
-                  title={t('household.houseNo', { houseNo: h.houseNo })}
-                  subtitle={h.name || undefined}
+                  house={h.houseNo}
+                  title={h.name || t('household.houseNo', { houseNo: h.houseNo })}
                   right={
                     mayMark ? (
-                      <Button size="sm" variant="secondary" label={t('notice.toldInPerson')} onPress={() => markTold(h)} />
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        label={t('notice.toldInPerson')}
+                        onPress={() => markTold(h)}
+                      />
                     ) : null
                   }
                 />
               </View>
             ))}
-          </View>
+          </ListGroup>
         )
       ) : (
-        <View className="rounded-lg border border-border">
+        <ListGroup>
           {acked.map(({ household: h, ack }, index) => (
             <View key={h.id}>
               {index > 0 ? <Separator /> : null}
               <ListItem
-                title={t('household.houseNo', { houseNo: h.houseNo })}
-                subtitle={[
-                  h.name,
+                house={h.houseNo}
+                title={h.name || t('household.houseNo', { houseNo: h.houseNo })}
+                subtitle={
                   ack.inPerson
                     ? t('notice.viaInPerson')
-                    : t('notice.viaSelf', { time: formatTime(ack.at), date: formatDate(ack.at) }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                    : t('notice.viaSelf', { time: formatTime(ack.at), date: formatDate(ack.at) })
+                }
               />
             </View>
           ))}
-        </View>
+        </ListGroup>
       )}
     </Section>
   );

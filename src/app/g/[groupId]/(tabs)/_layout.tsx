@@ -24,7 +24,7 @@ export default function GroupTabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.background, borderColor: colors.border },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 12, fontFamily: 'BeVietnamPro_600SemiBold' },
         sceneStyle: { backgroundColor: colors.background },
       }}
     >

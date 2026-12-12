@@ -18,6 +18,12 @@ export type ScreenProps = {
   back?: boolean;
   backTo?: string;
   right?: ReactNode;
+  /**
+   * Main screens (a group's tabs, the households' page, the start page) open on the blue band,
+   * like the name plate at the top of a street. `hero` adds what matters most there, such as the fund's balance.
+   */
+  brand?: boolean;
+  hero?: ReactNode;
   /** Sticky area under the content, for the screen's main button. */
   footer?: ReactNode;
   scroll?: boolean;
@@ -27,47 +33,94 @@ export type ScreenProps = {
   className?: string;
 };
 
-/** Page frame: safe areas, title row, centered content up to 1024px, optional sticky footer. */
-export function Screen({ title, eyebrow, back, backTo, right, footer, scroll = true, inTabs, children, className }: ScreenProps) {
+/** Page frame: safe areas, title row or blue band, centered content up to 1024px, optional sticky footer. */
+export function Screen({
+  title,
+  eyebrow,
+  back,
+  backTo,
+  right,
+  brand,
+  hero,
+  footer,
+  scroll = true,
+  inTabs,
+  children,
+  className,
+}: ScreenProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else if (backTo) router.replace(backTo as never);
   };
-  const body = <View className={cn('w-full max-w-screen gap-6 self-center p-4', className)}>{children}</View>;
+  const tone = brand ? 'onBrand' : 'text';
+  const titleRow =
+    title || back || right ? (
+      <View className="w-full max-w-screen flex-row items-center gap-2 self-center px-2 py-2">
+        {back ? (
+          <IconButton icon={ArrowLeft} label={t('actions.back')} tone={tone} onPress={goBack} />
+        ) : (
+          <View className="w-2" />
+        )}
+        <View className="flex-1">
+          {eyebrow ? (
+            <Text variant="muted" numberOfLines={1} className={cn(brand && 'font-medium text-brand-foreground/80')}>
+              {eyebrow}
+            </Text>
+          ) : null}
+          <Text variant="title" numberOfLines={2} className={cn(brand && 'text-brand-foreground')}>
+            {title}
+          </Text>
+        </View>
+        {right}
+      </View>
+    ) : null;
+
+  // On a brand screen the band ends in a rounded edge that the page slides under, so the
+  // content reads as a sheet laid over the band rather than a second flat area.
+  const band = brand ? (
+    <View className="bg-brand" style={{ paddingTop: insets.top }}>
+      {titleRow}
+      {hero ? <View className="w-full max-w-screen self-center px-4 pb-4 pt-1">{hero}</View> : null}
+      <View className="h-6" />
+    </View>
+  ) : null;
+  const body = (
+    <View className={cn('w-full max-w-screen gap-6 self-center p-4', brand && 'pt-6', !scroll && 'flex-1', className)}>
+      {children}
+    </View>
+  );
+  const sheet = brand ? (
+    <View className={cn('-mt-6 rounded-t-2xl bg-background', scroll ? 'grow pb-8' : 'flex-1')}>{body}</View>
+  ) : (
+    body
+  );
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-background"
-      style={{ paddingTop: insets.top }}
+      className={cn('flex-1', brand ? 'bg-brand' : 'bg-background')}
+      style={brand ? undefined : { paddingTop: insets.top }}
     >
-      {title || back || right ? (
-        <View className="w-full max-w-screen flex-row items-center gap-2 self-center px-2 py-2">
-          {back ? <IconButton icon={ArrowLeft} label={t('actions.back')} onPress={goBack} /> : <View className="w-2" />}
-          <View className="flex-1">
-            {eyebrow ? (
-              <Text variant="caption" numberOfLines={1}>
-                {eyebrow}
-              </Text>
-            ) : null}
-            <Text variant="title" numberOfLines={2}>
-              {title}
-            </Text>
-          </View>
-          {right}
-        </View>
-      ) : null}
+      {brand ? null : titleRow}
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pb-8">
-          {body}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          className="bg-background"
+          contentContainerClassName={cn('grow', brand ? 'bg-brand' : 'pb-8')}
+        >
+          {band}
+          {sheet}
         </ScrollView>
       ) : (
-        <View className="flex-1">{body}</View>
+        <View className={cn('flex-1', brand ? 'bg-brand' : 'bg-background')}>
+          {band}
+          {sheet}
+        </View>
       )}
       {footer ? (
         <View
-          className="w-full border-t border-border bg-background"
+          className="w-full border-t border-border/70 bg-surface shadow-card"
           style={{ paddingBottom: inTabs ? 8 : insets.bottom + 8 }}
         >
           <View className="w-full max-w-screen gap-2 self-center px-4 pt-2">{footer}</View>

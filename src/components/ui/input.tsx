@@ -12,7 +12,7 @@ export function Input({ className, invalid, multiline, ...props }: InputProps) {
       textAlignVertical={multiline ? 'top' : 'center'}
       placeholderClassName="text-text-muted"
       className={cn(
-        'min-h-11 rounded-md border border-border bg-background px-3 py-2 text-base text-text',
+        'min-h-12 rounded-md border border-border bg-surface px-3 py-2 font-normal text-base text-text',
         'focus:border-primary web:outline-none',
         multiline && 'min-h-textarea',
         invalid && 'border-danger',

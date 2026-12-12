@@ -8,6 +8,8 @@ const tones = {
   muted: 'text-text-muted',
   primary: 'text-primary',
   onPrimary: 'text-primary-foreground',
+  onBrand: 'text-brand-foreground',
+  brand: 'text-brand',
   success: 'text-success',
   warning: 'text-warning',
   danger: 'text-danger',

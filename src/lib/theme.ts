@@ -6,20 +6,20 @@ import { useColorScheme } from 'react-native';
  */
 const COLORS = {
   light: {
-    primary: '#4f46e5',
-    background: '#ffffff',
-    surface: '#fafafa',
-    text: '#18181b',
-    muted: '#71717a',
-    border: '#e4e4e7',
+    primary: '#1e4e9e',
+    background: '#f4f6fa',
+    surface: '#ffffff',
+    text: '#162033',
+    muted: '#546075',
+    border: '#dae0ea',
   },
   dark: {
-    primary: '#818cf8',
-    background: '#09090b',
-    surface: '#18181b',
-    text: '#fafafa',
-    muted: '#a1a1aa',
-    border: '#27272a',
+    primary: '#8eb0f0',
+    background: '#0c111a',
+    surface: '#151c28',
+    text: '#edf1f7',
+    muted: '#9aa6b8',
+    border: '#263042',
   },
 } as const;
 

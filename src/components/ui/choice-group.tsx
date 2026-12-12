@@ -27,7 +27,7 @@ export function ChoiceGroup<T extends string>({ label, value, options, onChange 
             onPress={() => onChange(option.value)}
             className={cn(
               'min-h-11 flex-1 items-center justify-center rounded-md border px-3',
-              selected ? 'border-primary bg-primary' : 'border-border bg-background',
+              selected ? 'border-primary bg-primary' : 'border-border bg-surface',
             )}
           >
             <Text className={cn('font-medium', selected && 'text-primary-foreground')}>{option.label}</Text>

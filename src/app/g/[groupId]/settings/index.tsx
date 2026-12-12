@@ -3,10 +3,9 @@ import { router } from 'expo-router';
 import { Landmark, Repeat, Trash2, UserPlus } from '@/components/ui/icons';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { TextField } from '@/components/form';
-import { Button, ListItem, QueryState, Screen, Section, Separator, Text, useToast } from '@/components/ui';
+import { Button, ListGroup, ListItem, QueryState, Screen, Section, Separator, Text, useToast } from '@/components/ui';
 import { can, findBank, groupSchema } from '@/core';
 import type { Group } from '@/data';
 import { useGroup, useUpdateGroup } from '@/features/groups/groups';
@@ -37,11 +36,10 @@ function SettingsBody({ group }: { group: Group }) {
     mode: 'onBlur',
     defaultValues: { name: group.name, area: group.area, code: group.code },
   });
-  const submit = handleSubmit((value) =>
-    update.mutate(value, { onSuccess: () => toast(t('household.saved')) }),
-  );
-  const go = (pathname: '/g/[groupId]/settings/fund-account' | '/g/[groupId]/settings/helpers' | '/g/[groupId]/settings/delete') =>
-    router.push({ pathname, params: { groupId: group.id } });
+  const submit = handleSubmit((value) => update.mutate(value, { onSuccess: () => toast(t('household.saved')) }));
+  const go = (
+    pathname: '/g/[groupId]/settings/fund-account' | '/g/[groupId]/settings/helpers' | '/g/[groupId]/settings/delete',
+  ) => router.push({ pathname, params: { groupId: group.id } });
 
   return (
     <>
@@ -75,11 +73,12 @@ function SettingsBody({ group }: { group: Group }) {
 
       <PublicLinkCard slug={group.slug} />
 
-      <View className="rounded-lg border border-border">
+      <ListGroup>
         {editable ? (
           <>
             <ListItem
               icon={Landmark}
+              kind="income"
               title={t('groupForm.fundAccount')}
               subtitle={`${findBank(group.bankBin)?.shortName ?? ''} · ${group.accountNo}`}
               onPress={() => go('/g/[groupId]/settings/fund-account')}
@@ -89,7 +88,7 @@ function SettingsBody({ group }: { group: Group }) {
         ) : null}
         {can(group.role, 'helper.invite') ? (
           <>
-            <ListItem icon={UserPlus} title={t('helpers.title')} onPress={() => go('/g/[groupId]/settings/helpers')} />
+            <ListItem icon={UserPlus} kind="group" title={t('helpers.title')} onPress={() => go('/g/[groupId]/settings/helpers')} />
             <Separator />
           </>
         ) : null}
@@ -97,10 +96,10 @@ function SettingsBody({ group }: { group: Group }) {
         {can(group.role, 'group.delete') ? (
           <>
             <Separator />
-            <ListItem icon={Trash2} title={t('settings.delete')} onPress={() => go('/g/[groupId]/settings/delete')} />
+            <ListItem icon={Trash2} kind="danger" title={t('settings.delete')} onPress={() => go('/g/[groupId]/settings/delete')} />
           </>
         ) : null}
-      </View>
+      </ListGroup>
     </>
   );
 }

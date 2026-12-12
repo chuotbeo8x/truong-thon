@@ -37,7 +37,13 @@ export default function PasteHouseholdsScreen() {
 
   const rows = useMemo(() => (preview ? parsePastedHouseholds(text) : []), [preview, text]);
   const conflicts = useMemo(
-    () => new Set(findConflicts(rows, (households.data ?? []).map((h) => h.houseNo)).map((r) => r.line)),
+    () =>
+      new Set(
+        findConflicts(
+          rows,
+          (households.data ?? []).map((h) => h.houseNo),
+        ).map((r) => r.line),
+      ),
     [rows, households.data],
   );
   const good = rows.filter((r) => r.errors.length === 0);
@@ -94,7 +100,7 @@ export default function PasteHouseholdsScreen() {
             onChangeText={setText}
             accessibilityLabel={t('paste.label')}
             placeholder={t('paste.example')}
-            className="min-h-48 font-mono text-sm"
+            className="font-mono min-h-48 text-sm"
           />
         </FormField>
       ) : (
@@ -103,14 +109,18 @@ export default function PasteHouseholdsScreen() {
             <>
               <Card>
                 <Text variant="subheading">{t('paste.summary', { good: good.length, bad: bad.length })}</Text>
-                {conflicts.size > 0 ? <Text variant="muted">{t('paste.conflictHint', { count: conflicts.size })}</Text> : null}
+                {conflicts.size > 0 ? (
+                  <Text variant="muted">{t('paste.conflictHint', { count: conflicts.size })}</Text>
+                ) : null}
               </Card>
               {bad.length > 0 ? (
                 <Section title={t('paste.badTitle')}>
                   <Text variant="muted">{t('paste.badHint')}</Text>
                   {bad.map((row) => (
-                    <View key={row.line} className="gap-1 rounded-lg border border-danger p-3">
-                      <Text className="font-medium">{t('paste.line', { line: row.line, houseNo: row.houseNo || '?' })}</Text>
+                    <View key={row.line} className="gap-1 rounded-lg border border-danger bg-surface p-3">
+                      <Text className="font-medium">
+                        {t('paste.line', { line: row.line, houseNo: row.houseNo || '?' })}
+                      </Text>
                       <Text variant="muted" tone="danger">
                         {row.errors.map((code) => errorText(`import.${code}`)).join(', ')}
                       </Text>
@@ -120,7 +130,7 @@ export default function PasteHouseholdsScreen() {
               ) : null}
               <Section title={t('paste.goodTitle')}>
                 {good.map((row) => (
-                  <View key={row.line} className="gap-2 rounded-lg border border-border p-3">
+                  <Card key={row.line} className="gap-2 p-3">
                     <View className="flex-row items-center gap-2">
                       <Text className="flex-1 font-medium">
                         {t('household.houseNo', { houseNo: row.houseNo })}
@@ -144,7 +154,7 @@ export default function PasteHouseholdsScreen() {
                         />
                       </>
                     ) : null}
-                  </View>
+                  </Card>
                 ))}
               </Section>
               {importRows.error ? (

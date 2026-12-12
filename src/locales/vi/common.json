@@ -98,7 +98,8 @@
     "viaSelf": "Tự bấm lúc {{time}}, {{date}}",
     "printHint": "In tờ này mang theo khi đi báo các nhà chưa biết.",
     "printNow": "In",
-    "printOnComputer": "Mở trang này trên máy tính để in."
+    "printOnComputer": "Mở trang này trên máy tính để in.",
+    "listTitle": "Thông báo gần đây"
   },
   "public": {
     "ackButton": "Nhà tôi đã biết",

@@ -23,15 +23,16 @@ export default function NoticesTab() {
   return (
     <GroupTabScreen
       title={t('tabs.notices')}
+      hero={group.data ? <PublicLinkCard slug={group.data.slug} /> : null}
       footer={mayWrite && notices.data?.length ? <Button label={t('notice.write')} onPress={write} /> : null}
     >
-      {group.data ? <PublicLinkCard slug={group.data.slug} /> : null}
-      <Section>
+      <Section title={notices.data?.length ? t('notice.listTitle') : undefined}>
         <QueryState query={notices}>
           {(list) =>
             list.length === 0 ? (
               <EmptyState
                 icon={Megaphone}
+                kind="notice"
                 message={t('notice.empty')}
                 actions={mayWrite ? [{ label: t('notice.write'), onPress: write }] : []}
               />
@@ -43,7 +44,10 @@ export default function NoticesTab() {
                     notice={notice}
                     showAcks
                     onPress={() =>
-                      router.push({ pathname: '/g/[groupId]/notice/[noticeId]', params: { groupId, noticeId: notice.id } })
+                      router.push({
+                        pathname: '/g/[groupId]/notice/[noticeId]',
+                        params: { groupId, noticeId: notice.id },
+                      })
                     }
                   />
                 ))}

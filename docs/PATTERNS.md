@@ -25,6 +25,12 @@
 | Chọn trong danh sách dài | `Sheet` có ô tìm | `src/components/ui/sheet.tsx` |
 | Icon | Thêm vào `src/components/ui/icons.ts`, mỗi icon một file | `src/components/ui/icons.ts` |
 | Màu cho chỗ không nhận class (tab, QR) | `useThemeColors()`, `QR_COLORS` | `src/lib/theme.ts` |
+| Số nhà | `HousePlate` (vẽ như biển số nhà); trong danh sách dùng `ListItem house="12"` | `src/components/ui/house-plate.tsx` |
+| Độ đậm chữ | Chỉ dùng `font-normal`, `font-medium`, `font-semibold`, `font-bold`; mỗi class đổi sang đúng file phông Be Vietnam Pro | `tailwind.config.js` |
+| Nền và thẻ | Màn hình `bg-background` (xanh nhạt), thẻ, ô nhập, sheet `bg-surface` (trắng); nền bấm `active:bg-primary/10` | `src/global.css` |
+| Đầu màn chính | `Screen brand hero={...}`; trên dải xanh dùng `IconButton tone="onBrand"`, nút `inverse` (trắng) và `onBand` (viền trắng), chữ `text-brand-foreground` | `src/components/ui/screen.tsx` |
+| Thẻ và nhóm dòng | `Card`, `PressableCard`, `ListGroup`; chỗ không dùng được component (FlatList) dùng class `SURFACE` | `src/components/ui/card.tsx` |
+| Icon đầu thẻ, đầu dòng | `IconTile icon kind`; màu theo loại: thông báo cam, khoản thu xanh lá, khoản chi đỏ hồng, tổ và người giúp tím. `ListItem` và `EmptyState` nhận `kind` | `src/components/ui/icon-tile.tsx` |
 
 ## Thuật ngữ
 

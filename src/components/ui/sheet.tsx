@@ -21,7 +21,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
           role="dialog"
           aria-modal
           aria-label={title}
-          className="max-h-[85%] w-full self-center rounded-t-lg bg-background md:max-w-screen-sm"
+          className="max-h-[85%] w-full self-center rounded-t-lg bg-surface md:max-w-screen-sm"
           style={{ paddingBottom: insets.bottom + 16 }}
         >
           <View className="flex-row items-center gap-2 px-4 pt-2">

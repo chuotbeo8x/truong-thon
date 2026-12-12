@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { FormField, Icon, Input, QueryState, Sheet, Text } from '@/components/ui';
+import { FormField, HousePlate, Icon, Input, QueryState, Sheet, Text } from '@/components/ui';
 import type { PublicHouse } from '@/data';
 import { cn } from '@/lib/cn';
 
@@ -35,9 +35,9 @@ export function HousePicker({
         accessibilityRole="button"
         accessibilityLabel={picked ? t('public.houseNo', { houseNo: picked.houseNo }) : t('public.pickHouse')}
         onPress={() => setOpen(true)}
-        className="min-h-12 flex-row items-center gap-3 rounded-md border border-border bg-background px-3"
+        className="min-h-12 flex-row items-center gap-3 rounded-md border border-border bg-surface px-3"
       >
-        <Icon as={House} size={20} tone="muted" />
+        {picked ? <HousePlate houseNo={picked.houseNo} size="sm" /> : <Icon as={House} size={20} tone="muted" />}
         <Text className={cn('flex-1', !picked && 'text-text-muted')}>
           {picked ? t('public.houseNo', { houseNo: picked.houseNo }) : t('public.pickHouse')}
         </Text>
@@ -67,12 +67,9 @@ export function HousePicker({
                       setOpen(false);
                       setSearch('');
                     }}
-                    className={cn(
-                      'min-h-12 min-w-16 items-center justify-center rounded-md border px-3',
-                      h.id === value ? 'border-primary bg-primary' : 'border-border bg-background',
-                    )}
+                    className="rounded-md active:opacity-70"
                   >
-                    <Text className={cn('font-semibold', h.id === value && 'text-primary-foreground')}>{h.houseNo}</Text>
+                    <HousePlate houseNo={h.houseNo} size="lg" selected={h.id === value} />
                   </Pressable>
                 ))}
               </View>
