@@ -73,7 +73,10 @@
     "editHistory": "Amount changed",
     "editLine": "{{from}} to {{to}}, changed by {{by}} at {{time}} on {{date}}",
     "meter": "By meter reading",
-    "meterHint": "Each house pays for what it used, like the water bill."
+    "meterHint": "Each house pays for what it used, like the water bill.",
+    "recordedBy": "Recorded by {{name}} at {{time}} on {{date}}",
+    "alreadyBy": "{{name}} already recorded this house at {{time}} on {{date}}, {{amount}}.",
+    "recordedOffline": "Recorded on this phone at {{time}} on {{date}}, not sent yet"
   },
   "notice": {
     "ackCount": "Seen: {{acked}}/{{total}} houses",
@@ -208,7 +211,10 @@
     "daysLeft_one": "{{count}} day left to bring it back",
     "daysLeft_other": "{{count}} days left to bring it back",
     "restore": "Bring back",
-    "restored": "{{name}} is back"
+    "restored": "{{name}} is back",
+    "removedHint": "The leader took you off the helpers. To help again, ask the leader for a new invite link.",
+    "backToMine": "Back to My groups",
+    "demoRemoved": "Sample: see what a removed helper sees when they open the old group"
   },
   "groupForm": {
     "title": "New group",
@@ -298,7 +304,15 @@
     "photoN": "Receipt photo {{n}}",
     "openPhoto": "View receipt photo {{n}}",
     "photoNoPermission": "Allow camera access in your phone's settings.",
-    "photoFailed": "Couldn't add the photo. Please try again."
+    "photoFailed": "Couldn't add the photo. Please try again.",
+    "photosWaiting_one": "{{count}} photo waiting to send",
+    "photosWaiting_other": "{{count}} photos waiting to send",
+    "photosWaitingHint_one": "{{count}} receipt photo is waiting for the network and will be sent then.",
+    "photosWaitingHint_other": "{{count}} receipt photos are waiting for the network and will be sent then.",
+    "savedPhotosWaiting_one": "Expense saved. {{count}} photo will be sent when there is network.",
+    "savedPhotosWaiting_other": "Expense saved. {{count}} photos will be sent when there is network.",
+    "savedPhotosFailed_one": "Expense saved, but {{count}} photo could not be added.",
+    "savedPhotosFailed_other": "Expense saved, but {{count}} photos could not be added."
   },
   "helpers": {
     "title": "Helpers",

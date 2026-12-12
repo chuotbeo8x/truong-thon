@@ -54,5 +54,6 @@
   "vote": {
     "closed": "Câu hỏi này đã đóng, không trả lời thêm được."
   },
-  "householdNoticeNeeded": "Tổ trưởng cần xác nhận đã báo các nhà trước khi thêm nhà."
+  "householdNoticeNeeded": "Tổ trưởng cần xác nhận đã báo các nhà trước khi thêm nhà.",
+  "removedFromGroup": "Bạn không còn trong tổ này."
 }

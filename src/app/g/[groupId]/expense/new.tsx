@@ -31,8 +31,14 @@ export default function NewExpenseScreen() {
     create.mutate(
       { input: value, photos },
       {
-        onSuccess: () => {
-          toast(t('expense.saved'));
+        onSuccess: ({ waiting, failed }) => {
+          toast(
+            failed > 0
+              ? t('expense.savedPhotosFailed', { count: failed })
+              : waiting > 0
+                ? t('expense.savedPhotosWaiting', { count: waiting })
+                : t('expense.saved'),
+          );
           router.back();
         },
       },

@@ -48,6 +48,9 @@ export async function sendItem(item: OutboxItem): Promise<void> {
       return;
     case 'told':
       await data.setToldInPerson(item.groupId, item.noticeId, item.householdId, item.told);
+      return;
+    case 'photo':
+      await data.addExpensePhoto(item.groupId, item.expenseId, item.dataUrl, item.clientId);
   }
 }
 

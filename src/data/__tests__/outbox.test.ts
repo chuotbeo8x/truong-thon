@@ -1,5 +1,11 @@
 import type { CollectionDetail, NoticeDetail } from '../types';
-import { createOutbox, withPendingCollection, withPendingNotice, type OutboxItem } from '../outbox';
+import {
+  createOutbox,
+  pendingPhotoCounts,
+  withPendingCollection,
+  withPendingNotice,
+  type OutboxItem,
+} from '../outbox';
 
 function memoryStore(initial: OutboxItem[] | null = null) {
   let saved = initial;
@@ -142,5 +148,23 @@ describe('pending changes on screen', () => {
       { householdId: 'h1', at: '2026-12-12T07:00:00.000Z', inPerson: false },
       expect.objectContaining({ householdId: 'h2', inPerson: true, pending: true }),
     ]);
+  });
+
+  it('keeps every receipt photo, even several for one expense, and counts them per expense', async () => {
+    const photo = (clientId: string, expenseId: string): OutboxItem => ({
+      kind: 'photo',
+      clientId,
+      groupId: 'g1',
+      expenseId,
+      dataUrl: `data:image/jpeg;base64,${clientId}`,
+      at: '2026-12-12T08:00:00.000Z',
+    });
+    const box = createOutbox(memoryStore());
+    await box.add(photo('a', 'e1'));
+    await box.add(photo('b', 'e1'));
+    await box.add(payment('c', 'h1'));
+    await box.add(photo('d', 'e2'));
+    expect(box.items().map((i) => i.clientId)).toEqual(['a', 'b', 'c', 'd']);
+    expect(pendingPhotoCounts(box.items())).toEqual({ e1: 2, e2: 1 });
   });
 });

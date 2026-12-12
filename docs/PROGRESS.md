@@ -9,7 +9,7 @@
 
 1. Cài Supabase trên VPS theo `deploy/vps/README.md`, chạy migration, bật đăng nhập Google.
 2. Viết nguồn dữ liệu Supabase theo `DataSource` (`src/data/source.ts`), bật đăng nhập Google thật, tắt `IS_DEMO`.
-3. Khi viết nguồn dữ liệu thật: tải ảnh hoá đơn lên bucket `receipts` (lỗi thì vẫn lưu khoản chi, ảnh chờ gửi lại); bảng `expenses` đang bắt buộc `collection_id` mà app không có, cần sửa một bên (khoản chi của sổ hiếu hỉ cũng vướng chỗ này).
+3. Khi viết nguồn dữ liệu thật: `addExpensePhoto` tải ảnh lên bucket `receipts` theo đường dẫn `<tổ>/<khoản chi>/<clientId>.jpg` (gửi lại không thêm ảnh thứ hai); `recordedBy` của lần nộp lấy `display_name` qua `recorded_by`; trang tổ hỏi `group_status` khi không đọc được tổ. Bảng `expenses` đang bắt buộc `collection_id` mà app không có, cần sửa một bên (khoản chi của sổ hiếu hỉ cũng vướng chỗ này).
 4. Màn kitchen-sink cho bộ component.
 5. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành.
 
@@ -29,3 +29,4 @@
 - 12/12/2026: Sửa lỗi "Không tìm thấy tổ" khi mở tab Quỹ, Hộ dân trên web. Đã đẩy lên nhánh `feat/rebuild-v1`.
 - 12/12/2026: Việc chung, đặc tả `docs/features/viec-chung.md`: tab mới gồm lấy ý kiến (2–6 lựa chọn, hạn trả lời, ẩn hay hiện kết quả, các nhà chọn bằng 4 số cuối, đổi ý được, ghi hộ, kết thúc và mở lại), lịch trực (mỗi 1/2/4 tuần, 1–5 nhà một lượt, bỏ nhà trống, đổi nhà một lượt, đánh dấu đã làm, trang các nhà thấy 3 lượt tới) và sổ hiếu hỉ (chỉ tổ trưởng và người giúp xem, gợi ý số tiền lần trước, chi từ quỹ ghi luôn khoản chi, xoá có hoàn tác). Database: bảng `polls`, `poll_votes`, `duty_rosters`, `family_events`, hàm `public_vote`, `check_house` dùng chung với "đã biết". Chưa đẩy lên GitHub.
 - 12/12/2026: Dữ liệu của các nhà, đặc tả `docs/features/du-lieu-cac-nha.md`: trang báo các nhà tổ lưu gì, ai xem, để làm gì, giữ bao lâu, cách xin xoá (mở từ trang của tổ, ô đồng ý lần đầu và Cài đặt tổ, gửi được qua Zalo); tổ trưởng tick xác nhận đã báo các nhà trước khi thêm nhà đầu tiên, lưu ai và lúc nào; sổ hiếu hỉ nhắc không ghi lý do mất hay bệnh tật. Chưa đẩy lên GitHub.
+- 12/12/2026: Ba tình huống còn thiếu trong đặc tả: hai người cùng ghi một nhà thì người sau thấy ai ghi, lúc nào, bao nhiêu và bấm sửa được (mỗi lần nộp lưu ai ghi, lúc nào); người giúp bị bỏ mở lại tổ thấy "Bạn không còn trong tổ này" (bảng `former_members`, hàm `group_status`); ảnh hoá đơn gửi sau khoản chi, mất mạng thì khoản chi vẫn lưu và ảnh chờ trên máy, có mạng tự gửi. Chưa đẩy lên GitHub.

@@ -119,7 +119,9 @@ export interface DataSource {
   setExempt(groupId: string, collectionId: string, householdId: string, exempt: boolean): Promise<void>;
   listExpenses(groupId: string): Promise<Expense[]>;
   /** `photos` are receipt pictures as data addresses (data:image/jpeg;base64,...). */
-  createExpense(groupId: string, input: ExpenseInput, photos?: string[]): Promise<string>;
+  createExpense(groupId: string, input: ExpenseInput): Promise<string>;
+  /** Adds one receipt photo (a data URL) to a saved expense. Sending the same clientId twice adds it once. */
+  addExpensePhoto(groupId: string, expenseId: string, dataUrl: string, clientId: string): Promise<void>;
   deleteExpense(groupId: string, expenseId: string): Promise<void>;
   restoreExpense(groupId: string, expense: Expense): Promise<void>;
 

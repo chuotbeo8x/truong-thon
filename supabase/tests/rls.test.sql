@@ -225,6 +225,28 @@ select pg_temp.act_as(null);
 select pg_temp.check(public.public_group(:'slug')::text not like '%mourning%', 'the book is not on the public page');
 select pg_temp.expect_error('select count(*) from public.family_events', 'permission denied');
 
+-- A helper taken off the group is told so, and joining again lets them back in. b is the leader.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check(public.group_status(:'gid') = 'not_found', 'a stranger only learns the group is not there');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+insert into public.invitations (group_id, kind, created_by) values (:'gid', 'helper', auth.uid()) returning token as invite2 \gset
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select public.accept_invitation(:'invite2', 'Người giúp mới');
+select pg_temp.check(public.group_status(:'gid') = 'member', 'a helper is a member');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+delete from public.group_members where group_id = :'gid' and user_id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check(public.group_status(:'gid') = 'removed', 'a removed helper is told they are no longer in the group');
+select pg_temp.check((select count(*) from public.groups where id = :'gid') = 0, 'a removed helper no longer sees the group');
+select pg_temp.check((select count(*) from public.former_members) = 0, 'nobody reads the list of removed helpers directly');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+insert into public.invitations (group_id, kind, created_by) values (:'gid', 'helper', auth.uid()) returning token as invite3 \gset
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+select public.accept_invitation(:'invite3', 'Người giúp mới');
+select pg_temp.check(public.group_status(:'gid') = 'member', 'joining again lets a removed helper back in');
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+delete from public.group_members where group_id = :'gid' and user_id = '00000000-0000-0000-0000-00000000000c';
+
 -- Delete and restore.
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
 select pg_temp.expect_error(format($q$select public.delete_group(%L, 'Sai tên')$q$, :'gid'), 'confirm_name_mismatch');

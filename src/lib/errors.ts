@@ -18,6 +18,7 @@ export type AppErrorKey =
   | 'confirmNameMismatch'
   | 'duplicateHouseNo'
   | 'alreadyRecorded'
+  | 'removedFromGroup'
   | 'notFound'
   | 'invalidInput'
   | 'unknown';
@@ -46,6 +47,7 @@ const DATABASE_CODES: Record<string, AppErrorKey> = {
   confirm_name_mismatch: 'confirmNameMismatch',
   households_house_no: 'duplicateHouseNo',
   payments_one_per_household: 'alreadyRecorded',
+  removed_from_group: 'removedFromGroup',
   not_found: 'notFound',
 };
 

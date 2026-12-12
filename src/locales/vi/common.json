@@ -73,7 +73,10 @@
     "editHistory": "Đã sửa số tiền",
     "editLine": "{{from}} thành {{to}}, {{by}} sửa lúc {{time}} ngày {{date}}",
     "meter": "Theo chỉ số",
-    "meterHint": "Mỗi nhà nộp theo số dùng, như tiền nước."
+    "meterHint": "Mỗi nhà nộp theo số dùng, như tiền nước.",
+    "recordedBy": "{{name}} ghi lúc {{time}} ngày {{date}}",
+    "alreadyBy": "Nhà này đã được {{name}} ghi lúc {{time}} ngày {{date}}, {{amount}}.",
+    "recordedOffline": "Ghi trên máy này lúc {{time}} ngày {{date}}, chưa gửi đi"
   },
   "notice": {
     "ackCount": "Đã biết: {{acked}}/{{total}} nhà",
@@ -208,7 +211,10 @@
     "daysLeft_one": "Còn {{count}} ngày để lấy lại",
     "daysLeft_other": "Còn {{count}} ngày để lấy lại",
     "restore": "Lấy lại",
-    "restored": "Đã lấy lại {{name}}"
+    "restored": "Đã lấy lại {{name}}",
+    "removedHint": "Tổ trưởng đã bỏ bạn khỏi danh sách người giúp. Muốn giúp tiếp, bạn nhờ tổ trưởng gửi link mời mới.",
+    "backToMine": "Về Tổ của tôi",
+    "demoRemoved": "Bản thử: xem người giúp bị bỏ thấy gì khi mở lại tổ cũ"
   },
   "groupForm": {
     "title": "Tạo tổ mới",
@@ -298,7 +304,15 @@
     "photoN": "Ảnh hoá đơn {{n}}",
     "openPhoto": "Xem ảnh hoá đơn {{n}}",
     "photoNoPermission": "Bạn cần cho phép dùng máy ảnh trong cài đặt của điện thoại.",
-    "photoFailed": "Chưa thêm được ảnh. Bạn thử lại nhé."
+    "photoFailed": "Chưa thêm được ảnh. Bạn thử lại nhé.",
+    "photosWaiting_one": "{{count}} ảnh chờ gửi",
+    "photosWaiting_other": "{{count}} ảnh chờ gửi",
+    "photosWaitingHint_one": "Còn {{count}} ảnh hoá đơn đang chờ mạng. Có mạng sẽ tự gửi.",
+    "photosWaitingHint_other": "Còn {{count}} ảnh hoá đơn đang chờ mạng. Có mạng sẽ tự gửi.",
+    "savedPhotosWaiting_one": "Đã lưu khoản chi. {{count}} ảnh sẽ tự gửi khi có mạng.",
+    "savedPhotosWaiting_other": "Đã lưu khoản chi. {{count}} ảnh sẽ tự gửi khi có mạng.",
+    "savedPhotosFailed_one": "Đã lưu khoản chi, nhưng chưa thêm được {{count}} ảnh.",
+    "savedPhotosFailed_other": "Đã lưu khoản chi, nhưng chưa thêm được {{count}} ảnh."
   },
   "helpers": {
     "title": "Người giúp việc",

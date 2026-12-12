@@ -35,6 +35,8 @@ export interface DemoGroup {
   role: Role;
   /** Set when the leader deletes the group; it can be brought back for 30 days. */
   deletedAt: string | null;
+  /** Set when the leader took this person off the group as a helper; the group is then closed to them. */
+  removedMeAt?: string;
   /** Name shown as leader once the leader role has been handed over. */
   leaderName: string;
   leadershipOffer: LeadershipOffer | null;
@@ -68,10 +70,12 @@ export interface DemoState {
   nextId: number;
 }
 
-export const DEMO_VERSION = 7;
+export const DEMO_VERSION = 8;
 
 /** The person trying the sample: the sample group's leader. */
 export const DEMO_ME = 'Anh Tùng';
+/** The sample group's helper. */
+const HELPER_NAME = 'Chị Hoa (nhà số 7)';
 
 const SAMPLE_HOUSEHOLDS: [string, string, string | null][] = [
   ['1', 'Nguyễn Văn Bình', '0912000101'],
@@ -131,8 +135,10 @@ export function createSeed(now: Date = new Date()): DemoState {
     amount: 200_000,
     method: index % 3 === 0 ? 'transfer' : 'cash',
     paidOn: day(-10 + Math.floor(index / 2)),
+    recordedBy: index % 2 === 0 ? DEMO_ME : HELPER_NAME,
+    recordedAt: at(-10 + Math.floor(index / 2), 19, 5 + index * 3),
     edits:
-      index === 2 ? [{ at: at(-8, 19, 12), by: 'Chị Hoa (nhà số 7)', fromAmount: 100_000, toAmount: 200_000 }] : [],
+      index === 2 ? [{ at: at(-8, 19, 12), by: HELPER_NAME, fromAmount: 100_000, toAmount: 200_000 }] : [],
   }));
 
   const floodGifts: [string, number][] = [
@@ -152,6 +158,8 @@ export function createSeed(now: Date = new Date()): DemoState {
     amount,
     method: index % 2 === 0 ? 'transfer' : 'cash',
     paidOn: day(-30 + index),
+    recordedBy: DEMO_ME,
+    recordedAt: at(-30 + index, 20, 15),
     edits: [],
   }));
 
@@ -201,7 +209,7 @@ export function createSeed(now: Date = new Date()): DemoState {
         helperInvites: [],
         meterTemplates: [water.template],
         households,
-        helpers: [{ id: 'u2', name: 'Chị Hoa (nhà số 7)' }],
+        helpers: [{ id: 'u2', name: HELPER_NAME }],
         collections: [
           {
             id: 'c1',
@@ -296,6 +304,7 @@ export function createSeed(now: Date = new Date()): DemoState {
           },
         ],
       },
+      removedSample(at(-3, 21)),
     ],
   };
 }
@@ -388,6 +397,8 @@ function sampleWater(
         amount: d.total,
         method: index % 4 === 0 ? 'transfer' : 'cash',
         paidOn: day(offset + Math.floor(index / 5)),
+        recordedBy: index % 3 === 0 ? HELPER_NAME : DEMO_ME,
+        recordedAt: at(offset + Math.floor(index / 5), 18, 30 + (index % 5) * 6),
         edits: [],
       }));
   };
@@ -527,4 +538,39 @@ function sampleShared(
   ];
 
   return { polls: [camera, rubbish], rosters: [hallway], familyEvents, expenses };
+}
+
+/**
+ * A group the person once helped in and was taken off, so the sample can show what they see
+ * when they open it again. Not in "Tổ của tôi".
+ */
+export const REMOVED_SAMPLE_ID = 'g9';
+
+function removedSample(removedAt: string): DemoGroup {
+  return {
+    id: REMOVED_SAMPLE_ID,
+    slug: 'tdp5',
+    name: 'Tổ dân phố số 5',
+    area: '',
+    code: 'TDP5',
+    bankBin: '',
+    accountNo: '',
+    accountName: '',
+    role: 'helper',
+    removedMeAt: removedAt,
+    deletedAt: null,
+    leaderName: 'Chú Bình',
+    leadershipOffer: null,
+    householdNotice: null,
+    helperInvites: [],
+    meterTemplates: [],
+    households: [],
+    collections: [],
+    expenses: [],
+    notices: [],
+    helpers: [],
+    polls: [],
+    rosters: [],
+    familyEvents: [],
+  };
 }

@@ -33,7 +33,7 @@ import {
   useRemovePayment,
   useSetExempt,
 } from '@/features/fund/fund';
-import { PaymentSheet } from '@/features/fund/payment-sheet';
+import { PaymentSheet, recordedText } from '@/features/fund/payment-sheet';
 import { ShareButton } from '@/features/share/share-button';
 import { collectionPageUrl } from '@/lib/links';
 import { useGroup } from '@/features/groups/groups';
@@ -303,6 +303,7 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           <>
             <Text variant="money">{formatMoney(viewing.payment.amount)}</Text>
             <Text>{[methodLabel(viewing.payment), formatDate(viewing.payment.paidOn)].join(' · ')}</Text>
+            {viewing.payment.pending ? null : <Text variant="muted">{recordedText(t, viewing.payment)}</Text>}
             {viewing.payment.edits.length > 0 ? (
               <View className="gap-1 rounded-lg bg-warning/10 p-3">
                 <Text className="font-semibold">{t('collection.editHistory')}</Text>

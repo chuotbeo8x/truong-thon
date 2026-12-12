@@ -104,9 +104,32 @@ export function useSetExempt(groupId: string, collectionId: string) {
   );
 }
 
+/**
+ * Saves the expense first, then sends its receipt photos one by one. A photo that can't go for lack
+ * of network waits on the phone and goes later; the expense is saved either way.
+ */
+export async function createExpenseWithPhotos(groupId: string, input: ExpenseInput, photos: string[]) {
+  const expenseId = await data.createExpense(groupId, input);
+  let waiting = 0;
+  let failed = 0;
+  for (const dataUrl of photos) {
+    const clientId = newClientId();
+    try {
+      const sent = await sendOrKeep(
+        { kind: 'photo', clientId, groupId, expenseId, dataUrl, at: new Date().toISOString() },
+        () => data.addExpensePhoto(groupId, expenseId, dataUrl, clientId).then(() => true),
+      );
+      if (sent === null) waiting += 1;
+    } catch {
+      failed += 1;
+    }
+  }
+  return { expenseId, waiting, failed };
+}
+
 export function useCreateExpense(groupId: string) {
   return useGroupMutation(groupId, ({ input, photos }: { input: ExpenseInput; photos: string[] }) =>
-    data.createExpense(groupId, input, photos),
+    createExpenseWithPhotos(groupId, input, photos),
   );
 }
 

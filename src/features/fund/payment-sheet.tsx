@@ -1,4 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -10,28 +12,47 @@ import type { Collection, HouseholdRow, Payment } from '@/data';
 import { useErrorText } from '@/hooks/use-error-text';
 import { todayIso } from '@/lib/dates';
 import { toAppError } from '@/lib/errors';
+import { formatDate, formatMoney, formatTime } from '@/lib/format';
 
 import { useGroupId } from '../groups/use-group-id';
-import { useEditPayment, useRecordPayment, useRemovePayment, useSetExempt } from './fund';
+import { useCollection, useEditPayment, useRecordPayment, useRemovePayment, useSetExempt } from './fund';
 
-/**
- * Record that one household paid, or mark it as not collected from.
- * With `payment`, changes that payment instead; a new amount is kept in the payment's edits.
- * `defaultAmount` fills the amount for a collection worked out per house, such as one by meter reading.
- */
-export function PaymentSheet({
-  collection,
-  household,
-  payment,
-  defaultAmount,
-  onClose,
-}: {
+type SheetProps = {
   collection: Collection;
   household: Pick<HouseholdRow, 'id' | 'houseNo' | 'name'>;
   payment?: Payment;
   defaultAmount?: number | null;
   onClose: () => void;
-}) {
+};
+
+/** "Chị Hoa ghi lúc 19:05 ngày 02/12/2026", or that it was recorded on this phone and waits. */
+export function recordedText(t: TFunction, payment: Payment): string {
+  const when = { time: formatTime(payment.recordedAt), date: formatDate(payment.recordedAt) };
+  return payment.pending
+    ? t('collection.recordedOffline', when)
+    : t('collection.recordedBy', { name: payment.recordedBy, ...when });
+}
+
+/**
+ * Record that one household paid, or mark it as not collected from.
+ * With `payment`, changes that payment instead; a new amount is kept in the payment's edits.
+ * `defaultAmount` fills the amount for a collection worked out per house, such as one by meter reading.
+ * When someone else recorded the house first, says who and when, and offers to change their payment.
+ */
+export function PaymentSheet(props: SheetProps) {
+  const [payment, setPayment] = useState(props.payment);
+  // A new key starts the form again with the other person's payment in it.
+  return <PaymentForm key={payment?.id ?? 'new'} {...props} payment={payment} onEditExisting={setPayment} />;
+}
+
+function PaymentForm({
+  collection,
+  household,
+  payment,
+  defaultAmount,
+  onClose,
+  onEditExisting,
+}: SheetProps & { onEditExisting: (payment: Payment) => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const errorText = useErrorText();
@@ -40,6 +61,7 @@ export function PaymentSheet({
   const remove = useRemovePayment(groupId, collection.id);
   const exempt = useSetExempt(groupId, collection.id);
   const edit = useEditPayment(groupId, collection.id);
+  const detail = useCollection(groupId, collection.id);
   const { control, handleSubmit } = useForm({
     resolver: zodResolver(paymentSchema),
     mode: 'onBlur',
@@ -98,6 +120,12 @@ export function PaymentSheet({
     );
 
   const error = record.error ?? exempt.error ?? edit.error;
+  const errorKey = error ? toAppError(error).key : null;
+  // Someone else marked this house while the sheet was open: the list has their payment after the error.
+  const existing =
+    errorKey === 'alreadyRecorded'
+      ? detail.data?.payments.find((p) => p.householdId === household.id && !p.pending)
+      : undefined;
 
   return (
     <Sheet open onClose={onClose} title={household.name ? `${houseLabel} · ${household.name}` : houseLabel}>
@@ -112,21 +140,38 @@ export function PaymentSheet({
         ]}
       />
       <DateField control={control} name="paidOn" label={t('collection.paidOn')} />
-      {error ? (
+      {payment ? <Text variant="muted">{recordedText(t, payment)}</Text> : null}
+      {existing ? (
+        <View role="alert" className="gap-3 rounded-lg bg-warning/10 p-3">
+          <Text>
+            {t('collection.alreadyBy', {
+              name: existing.recordedBy,
+              time: formatTime(existing.recordedAt),
+              date: formatDate(existing.recordedAt),
+              amount: formatMoney(existing.amount),
+            })}
+          </Text>
+          {collection.lockedAt ? null : (
+            <Button label={t('collection.editPayment')} onPress={() => onEditExisting(existing)} />
+          )}
+        </View>
+      ) : errorKey ? (
         <Text tone="danger" role="alert">
-          {errorText(toAppError(error).key)}
+          {errorText(errorKey)}
         </Text>
       ) : null}
-      <View className="gap-2">
-        <Button
-          label={payment ? t('actions.save') : t('collection.markPaid')}
-          loading={record.isPending || edit.isPending}
-          onPress={() => void submit()}
-        />
-        {payment ? null : (
-          <Button variant="secondary" label={t('collection.exempt')} loading={exempt.isPending} onPress={markExempt} />
-        )}
-      </View>
+      {existing ? null : (
+        <View className="gap-2">
+          <Button
+            label={payment ? t('actions.save') : t('collection.markPaid')}
+            loading={record.isPending || edit.isPending}
+            onPress={() => void submit()}
+          />
+          {payment ? null : (
+            <Button variant="secondary" label={t('collection.exempt')} loading={exempt.isPending} onPress={markExempt} />
+          )}
+        </View>
+      )}
     </Sheet>
   );
 }

@@ -54,5 +54,6 @@
   "vote": {
     "closed": "This question is closed and takes no more answers."
   },
-  "householdNoticeNeeded": "The leader needs to confirm the houses were told before houses can be added."
+  "householdNoticeNeeded": "The leader needs to confirm the houses were told before houses can be added.",
+  "removedFromGroup": "You are no longer in this group."
 }

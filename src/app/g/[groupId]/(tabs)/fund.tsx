@@ -22,6 +22,7 @@ import {
 } from '@/components/ui';
 import { can } from '@/core';
 import type { Expense } from '@/data';
+import { pendingPhotoCounts } from '@/data/outbox';
 import { useCollectionLine } from '@/features/fund/collection-line';
 import { useCollections, useDeleteExpense, useExpenses, useRestoreExpense } from '@/features/fund/fund';
 import { ReceiptPhotos } from '@/features/fund/receipt-photos';
@@ -29,6 +30,7 @@ import { FundSummary } from '@/features/fund/fund-summary';
 import { GroupTabScreen } from '@/features/groups/group-screen';
 import { useGroup } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
+import { useOutbox } from '@/features/offline/offline';
 import { formatDate, formatMoney } from '@/lib/format';
 
 export default function FundTab() {
@@ -38,6 +40,7 @@ export default function FundTab() {
   const group = useGroup(groupId);
   const collections = useCollections(groupId);
   const expenses = useExpenses(groupId);
+  const waitingPhotos = pendingPhotoCounts(useOutbox());
   const removeExpense = useDeleteExpense(groupId);
   const restoreExpense = useRestoreExpense(groupId);
   const line = useCollectionLine();
@@ -143,7 +146,11 @@ export default function FundTab() {
                       icon={Receipt}
                       kind="expense"
                       title={e.note}
-                      subtitle={formatDate(e.spentOn)}
+                      subtitle={
+                        waitingPhotos[e.id]
+                          ? `${formatDate(e.spentOn)} · ${t('expense.photosWaiting', { count: waitingPhotos[e.id] })}`
+                          : formatDate(e.spentOn)
+                      }
                       right={<Text className="font-semibold">{formatMoney(e.amount)}</Text>}
                       onPress={() => setOpenExpense(e)}
                     />
@@ -161,6 +168,11 @@ export default function FundTab() {
             <Text>{openExpense.note}</Text>
             <Text variant="muted">{formatDate(openExpense.spentOn)}</Text>
             <ReceiptPhotos photos={openExpense.photos} />
+            {waitingPhotos[openExpense.id] ? (
+              <Text variant="muted" tone="warning">
+                {t('expense.photosWaitingHint', { count: waitingPhotos[openExpense.id] })}
+              </Text>
+            ) : null}
             {can(role, 'expense.delete') ? (
               <Button
                 variant="secondary"

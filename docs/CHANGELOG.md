@@ -19,3 +19,6 @@
 - Tab Việc chung: hỏi ý kiến các nhà (mỗi nhà chọn một câu bằng 4 số cuối điện thoại), lịch trực và dọn vệ sinh chia lượt cho từng nhà, sổ hiếu hỉ ghi việc hiếu, việc hỉ và tiền mừng, viếng.
 - Sửa lỗi mở tab Quỹ, Hộ dân trên web báo "Không tìm thấy tổ".
 - Trang "Dữ liệu của các nhà": tổ lưu gì, ai xem, để làm gì, cách xin xoá. Tổ trưởng xác nhận đã báo các nhà trước khi thêm nhà.
+- Hai người cùng ghi một nhà: người sau thấy ai đã ghi, lúc nào, bao nhiêu, và bấm sửa được. Mỗi lần nộp hiện ai ghi, lúc nào.
+- Người giúp bị bỏ khỏi tổ mở lại tổ thấy "Bạn không còn trong tổ này" và nút về Tổ của tôi.
+- Ảnh hoá đơn gửi lỗi vì mất mạng: khoản chi vẫn lưu, ảnh chờ trên máy và tự gửi khi có mạng.

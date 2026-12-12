@@ -33,8 +33,9 @@
 | Icon đầu thẻ, đầu dòng | `IconTile icon kind`; màu theo loại: thông báo cam, khoản thu xanh lá, khoản chi đỏ hồng, tổ và người giúp tím. `ListItem` và `EmptyState` nhận `kind` | `src/components/ui/icon-tile.tsx` |
 | Gửi link qua Zalo | `ShareButton url text` (dùng `shareLink`, lỗi thì báo toast) | `src/features/share/share-button.tsx`, `src/lib/share.ts` |
 | Ảnh hoá đơn | `pickPhoto('camera' \| 'library')` thu nhỏ dưới 300 KB; `ReceiptPhotoPicker` trong form, `ReceiptPhotos` để xem | `src/lib/photos.ts`, `src/features/fund/receipt-photos.tsx` |
-| Ghi khi mất mạng | `sendOrKeep(item, send)`: không có mạng thì giữ trong `outbox` trên máy; `OfflineSync` (gắn ở `_layout`) có mạng thì gửi và báo "Đã gửi xong"; màn hình ghép mục chờ bằng `withPendingCollection` / `withPendingNotice` (`pending: true`) | `src/data/outbox.ts`, `src/features/offline/` |
+| Ghi khi mất mạng | `sendOrKeep(item, send)`: không có mạng thì giữ trong `outbox` trên máy; `OfflineSync` (gắn ở `_layout`) có mạng thì gửi và báo "Đã gửi xong"; màn hình ghép mục chờ bằng `withPendingCollection` / `withPendingNotice` (`pending: true`), ảnh chờ gửi đếm bằng `pendingPhotoCounts` | `src/data/outbox.ts`, `src/features/offline/` |
 | Nhà xác nhận trên trang công khai | `HouseCheck` (chọn số nhà, 4 số cuối, đồng ý lần đầu) dùng chung cho "đã biết" và lấy ý kiến; database dùng chung `check_house()` | `src/features/public/house-check.tsx`, migration |
+| Người giúp bị bỏ | `GroupAccessGate` bọc mọi màn của tổ (`g/[groupId]/_layout`), lỗi `removedFromGroup` thì hiện một màn thay cho cả tổ | `src/features/groups/group-access-gate.tsx` |
 | Chặn trước khi thêm nhà | `HouseholdNoticeGate` bọc màn thêm nhà và dán danh sách; `NoticeConfirm` (tick + nút) dùng lại ở Cài đặt tổ | `src/features/privacy/` |
 | Lượt trực | Không lưu từng lượt: `dutySchedule()` tính từ ngày đầu, chu kỳ, thứ tự số nhà; chỉ lưu lượt đã đổi và lượt đã làm | `src/core/duty.ts` |
 | Chọn nhiều số nhà (tổ trưởng) | `HouseGrid` bấm bật tắt biển số | `src/features/community/house-grid.tsx` |

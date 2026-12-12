@@ -32,7 +32,23 @@ export type OutboxItem =
       householdId: string;
       told: boolean;
       at: string;
+    }
+  | {
+      /** A receipt photo for an expense already saved; the photo itself waits on the phone. */
+      kind: 'photo';
+      clientId: string;
+      groupId: string;
+      expenseId: string;
+      dataUrl: string;
+      at: string;
     };
+
+/** True when `b` is a newer change to the same thing as `a`, so it replaces `a`. Photos are never replaced. */
+function sameTarget(a: OutboxItem, b: OutboxItem): boolean {
+  if (a.kind === 'photo' || b.kind === 'photo') return a.clientId === b.clientId;
+  if (a.kind !== b.kind || a.householdId !== b.householdId) return false;
+  return ('collectionId' in a ? a.collectionId : a.noticeId) === ('collectionId' in b ? b.collectionId : b.noticeId);
+}
 
 export type OutboxStore = {
   get: () => Promise<OutboxItem[] | null>;
@@ -77,12 +93,7 @@ export function createOutbox(store: OutboxStore) {
     async add(item: OutboxItem): Promise<void> {
       await this.load();
       // A newer change to the same household replaces an older one that hasn't gone yet.
-      const same = (x: OutboxItem) =>
-        x.kind === item.kind &&
-        x.householdId === item.householdId &&
-        ('collectionId' in x ? x.collectionId : x.noticeId) ===
-          ('collectionId' in item ? item.collectionId : item.noticeId);
-      await save([...items.filter((x) => !same(x)), item]);
+      await save([...items.filter((x) => !sameTarget(x, item)), item]);
     },
     /**
      * Sends waiting changes in order. Stops at the first one that fails for lack of network and
@@ -132,6 +143,8 @@ export function withPendingCollection(detail: CollectionDetail, pending: OutboxI
           method: item.input.method,
           paidOn: item.input.paidOn,
           edits: [],
+          recordedBy: '',
+          recordedAt: item.at,
           pending: true,
         },
       ];
@@ -155,4 +168,11 @@ export function withPendingNotice(detail: NoticeDetail, pending: OutboxItem[]): 
     if (item.told) acks = [...acks, { householdId: item.householdId, at: item.at, inPerson: true, pending: true }];
   }
   return acks === detail.acks ? detail : { ...detail, acks };
+}
+
+/** How many receipt photos of each expense still wait on this phone. */
+export function pendingPhotoCounts(pending: OutboxItem[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of pending) if (item.kind === 'photo') counts[item.expenseId] = (counts[item.expenseId] ?? 0) + 1;
+  return counts;
 }

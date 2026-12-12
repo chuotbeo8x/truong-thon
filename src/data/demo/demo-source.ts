@@ -94,7 +94,9 @@ export function createDemoSource(): DataSource {
   }
 
   function group(s: DemoState, groupId: string): DemoGroup {
-    return s.groups.find((g) => g.id === groupId && !g.deletedAt) ?? fail('not_found');
+    const g = s.groups.find((x) => x.id === groupId && !x.deletedAt) ?? fail('not_found');
+    if (g.removedMeAt) fail('removed_from_group');
+    return g;
   }
 
   function bySlug(s: DemoState, slug: string): DemoGroup {
@@ -208,7 +210,7 @@ export function createDemoSource(): DataSource {
   }
 
   function activeGroups(s: DemoState) {
-    return s.groups.filter((g) => !g.deletedAt);
+    return s.groups.filter((g) => !g.deletedAt && !g.removedMeAt);
   }
 
   function offerFor(s: DemoState, token: string): { g: DemoGroup; offer: LeadershipOffer } {
@@ -660,7 +662,16 @@ export function createDemoSource(): DataSource {
       const value = paymentSchema.parse(input);
       const household = g.households.find((h) => h.id === householdId) ?? fail('not_found');
       const id = newId(s, 'p');
-      c.payments.push({ id, householdId, houseNo: household.houseNo, ...value, edits: [], clientId });
+      c.payments.push({
+        id,
+        householdId,
+        houseNo: household.houseNo,
+        ...value,
+        edits: [],
+        recordedBy: DEMO_ME,
+        recordedAt: new Date().toISOString(),
+        clientId,
+      });
       c.exemptIds = c.exemptIds.filter((x) => x !== householdId);
       await save();
       return id;
@@ -701,15 +712,24 @@ export function createDemoSource(): DataSource {
     async listExpenses(groupId) {
       return [...group(await load(), groupId).expenses].sort((a, b) => b.spentOn.localeCompare(a.spentOn));
     },
-    async createExpense(groupId, input, photos = []) {
+    async createExpense(groupId, input) {
       const s = await load();
       const g = group(s, groupId);
       allow(g, 'expense.record');
-      if (photos.length > LIMITS.photosPerExpense) fail('limit_photos');
       const id = newId(s, 'e');
-      g.expenses.push({ id, ...expenseSchema.parse(input), photos: [...photos] });
+      g.expenses.push({ id, ...expenseSchema.parse(input), photos: [] });
       await save();
       return id;
+    },
+    async addExpensePhoto(groupId, expenseId, dataUrl) {
+      const g = group(await load(), groupId);
+      allow(g, 'expense.record');
+      const expense = g.expenses.find((e) => e.id === expenseId) ?? fail('not_found');
+      // The sample keeps photos inline, so the photo itself tells a second send apart.
+      if (expense.photos.includes(dataUrl)) return;
+      if (expense.photos.length >= LIMITS.photosPerExpense) fail('limit_photos');
+      expense.photos = [...expense.photos, dataUrl];
+      await save();
     },
     async deleteExpense(groupId, expenseId) {
       const g = group(await load(), groupId);

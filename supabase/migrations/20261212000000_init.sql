@@ -67,6 +67,15 @@ create table public.group_members (
 create unique index group_members_one_leader on public.group_members (group_id) where role = 'leader';
 create index group_members_user on public.group_members (user_id);
 
+-- Helpers taken off a group, so the app can tell them "you are no longer in this group"
+-- instead of "group not found". Only the functions and triggers below touch it.
+create table public.former_members (
+  group_id uuid not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  removed_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+
 create table public.invitations (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null references public.groups (id) on delete cascade,
@@ -335,6 +344,8 @@ begin
   end loop;
 end;
 $$;
+-- former_members: no policy on purpose. Only group_status and its trigger touch it.
+alter table public.former_members enable row level security;
 
 -- ---------------------------------------------------------------------------
 -- Membership checks used by the policies
@@ -347,6 +358,40 @@ language sql stable security definer set search_path = public as $$
   join public.groups g on g.id = m.group_id and g.deleted_at is null
   where m.group_id = p_group_id and m.user_id = auth.uid();
 $$;
+
+-- What a signed-in person may know about a group they open: 'member', 'removed' (they were a
+-- helper there and were taken off), or 'not_found'. Says nothing else about the group.
+create or replace function public.group_status(p_group_id uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when public.member_role(p_group_id) is not null then 'member'
+    when exists (
+      select 1 from public.former_members f
+      join public.groups g on g.id = f.group_id and g.deleted_at is null
+      where f.group_id = p_group_id and f.user_id = auth.uid()
+    ) then 'removed'
+    else 'not_found'
+  end;
+$$;
+
+-- Keeps former_members in step: a helper row deleted while the group still exists is remembered,
+-- and joining again forgets it.
+create or replace function public.track_former_members() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.role = 'helper' and exists (select 1 from public.groups where id = old.group_id) then
+      insert into public.former_members (group_id, user_id) values (old.group_id, old.user_id)
+      on conflict (group_id, user_id) do update set removed_at = now();
+    end if;
+    return old;
+  end if;
+  delete from public.former_members where group_id = new.group_id and user_id = new.user_id;
+  return new;
+end;
+$$;
+create trigger group_members_former after insert or delete on public.group_members
+  for each row execute function public.track_former_members();
 
 create or replace function public.is_member(p_group_id uuid) returns boolean
 language sql stable as $$ select public.member_role(p_group_id) is not null; $$;
@@ -828,6 +873,7 @@ declare v_count integer;
 begin
   delete from public.groups where deleted_at < now() - interval '30 days';
   get diagnostics v_count = row_count;
+  delete from public.former_members f where not exists (select 1 from public.groups g where g.id = f.group_id);
   return v_count;
 end;
 $$;
@@ -1063,6 +1109,7 @@ grant execute on function public.delete_group(uuid, text) to authenticated;
 grant execute on function public.restore_group(uuid) to authenticated;
 grant execute on function public.create_meter_month(uuid, text) to authenticated;
 grant execute on function public.member_role(uuid) to authenticated;
+grant execute on function public.group_status(uuid) to authenticated;
 grant execute on function public.is_member(uuid) to authenticated;
 grant execute on function public.is_leader(uuid) to authenticated;
 grant execute on function public.house_key(text) to authenticated;

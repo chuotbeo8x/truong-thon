@@ -37,8 +37,8 @@ const collection: CollectionDetail = {
     meter: null,
   },
   payments: [
-    { id: 'p1', householdId: 'h1', houseNo: '2', amount: 100_000, method: 'cash', paidOn: '2026-12-02', edits: [] },
-    { id: 'p2', householdId: null, houseNo: '7', amount: 50_000, method: 'transfer', paidOn: '2026-12-03', edits: [] },
+    { id: 'p1', householdId: 'h1', houseNo: '2', amount: 100_000, method: 'cash', paidOn: '2026-12-02', edits: [], recordedBy: 'A', recordedAt: '2026-12-02T12:00:00Z' },
+    { id: 'p2', householdId: null, houseNo: '7', amount: 50_000, method: 'transfer', paidOn: '2026-12-03', edits: [], recordedBy: 'A', recordedAt: '2026-12-02T12:00:00Z' },
   ],
   exemptIds: ['h3'],
 };
@@ -96,7 +96,7 @@ describe('groupSheets with a collection by meter reading', () => {
       },
     },
     payments: [
-      { id: 'p1', householdId: 'h1', houseNo: '2', amount: 60_000, method: 'cash', paidOn: '2026-12-02', edits: [] },
+      { id: 'p1', householdId: 'h1', houseNo: '2', amount: 60_000, method: 'cash', paidOn: '2026-12-02', edits: [], recordedBy: 'A', recordedAt: '2026-12-02T12:00:00Z' },
     ],
     exemptIds: [],
   };

@@ -27,3 +27,5 @@
 | 12/12/2026 | Sổ hiếu hỉ không lên trang công khai; ghi chú tối đa 100 ký tự, nhắc không ghi bệnh tật | Chuyện riêng của từng nhà | Cho các nhà xem |
 | 12/12/2026 | Thêm trang "Dữ liệu của các nhà" và bắt tổ trưởng xác nhận đã báo các nhà trước khi thêm nhà đầu tiên; lưu ai, lúc nào, không sửa được | Luật Bảo vệ dữ liệu cá nhân 91/2025 và Nghị định 356/2025 (thay Nghị định 13 từ 01/01/2026) cần báo cho người có dữ liệu; người dùng chọn đưa vào app | Chỉ ghi trong hướng dẫn, không chặn |
 | 12/12/2026 | Sổ hiếu hỉ không có ô lý do mất hay bệnh tật, chỉ ghi việc gì và số tiền | Sức khoẻ là dữ liệu nhạy cảm, tổ không cần | Ô ghi lý do riêng |
+| 12/12/2026 | Người giúp bị bỏ được báo "Bạn không còn trong tổ này" qua hàm `group_status` (chỉ trả member / removed / not_found) và bảng `former_members` không ai đọc trực tiếp | Đặc tả muốn nói rõ lý do; không để người đã bị bỏ đọc thêm gì của tổ | Cho đọc tên tổ và tổ trưởng |
+| 12/12/2026 | Khoản chi lưu trước, ảnh hoá đơn gửi từng ảnh sau, ảnh lỗi vì mạng chờ trong outbox | Ảnh nặng, dễ lỗi mạng; mất ảnh không được làm mất khoản chi | Gửi khoản chi và ảnh một lần, lỗi thì lỗi cả hai |

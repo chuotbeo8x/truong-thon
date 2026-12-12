@@ -17,7 +17,7 @@ import {
 } from '@/components/ui';
 import { UserPlus } from '@/components/ui/icons';
 import { LIMITS } from '@/core';
-import { IS_DEMO } from '@/data';
+import { IS_DEMO, REMOVED_SAMPLE_ID } from '@/data';
 import { useHelpers, useInviteLink, useRemoveHelper, useRestoreHelper } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { ShareButton } from '@/features/share/share-button';
@@ -72,6 +72,13 @@ export default function HelpersScreen() {
           )
         }
       </QueryState>
+      {IS_DEMO ? (
+        <Button
+          variant="ghost"
+          label={t('groups.demoRemoved')}
+          onPress={() => router.push({ pathname: '/g/[groupId]/notices', params: { groupId: REMOVED_SAMPLE_ID } })}
+        />
+      ) : null}
       <Section title={t('helpers.inviteTitle')}>
         {invite.data ? (
           <>

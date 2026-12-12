@@ -98,6 +98,9 @@ export interface Payment {
   method: PaymentMethod;
   paidOn: string;
   edits: PaymentEdit[];
+  /** Who first marked the house as paid, and when. */
+  recordedBy: string;
+  recordedAt: string;
   /** Recorded while offline and not sent yet. Only set on the phone that recorded it. */
   pending?: boolean;
 }
