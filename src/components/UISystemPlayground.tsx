@@ -106,8 +106,8 @@ export const UISystemPlayground: React.FC<UISystemPlaygroundProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-4xl h-[92vh] rounded-2xl border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs tt-fade-in">
+      <div className="bg-white w-full max-w-4xl h-[92vh] rounded-2xl border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden tt-zoom-in">
         {/* Playground Top Header (Distinct dev-friendly styling) */}
         <div className="bg-slate-900 text-white px-4 sm:px-6 py-3 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -662,7 +662,7 @@ export const UISystemPlayground: React.FC<UISystemPlaygroundProps> = ({
                   Tất cả các hộ thuộc tầng 1 đã hoàn thành nộp đủ các khoản phí sinh hoạt.
                 </Alert>
 
-                <Alert variant="danger" title="Phát hiện chỉ số nước bất thường">
+                <Alert variant="error" title="Phát hiện chỉ số nước bất thường">
                   Phòng 304 sử dụng 48 m³ (tăng đột biến 300% so với tháng trước).
                 </Alert>
               </div>

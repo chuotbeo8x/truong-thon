@@ -148,14 +148,18 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
               <span className="font-semibold text-rose-950 block mb-0.5">
                 Chuyện gì đã xảy ra?
               </span>
-              <span className="text-rose-800">{displayHappened}</span>
+              <span className="text-rose-800 block break-words [overflow-wrap:anywhere]">
+                {displayHappened}
+              </span>
             </div>
 
             <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
               <span className="font-semibold text-slate-900 block mb-0.5">
                 Dữ liệu của tôi có bị mất không?
               </span>
-              <span className="text-slate-600">{displaySaved}</span>
+              <span className="text-slate-600 block break-words [overflow-wrap:anywhere]">
+                {displaySaved}
+              </span>
             </div>
 
             {actionNext && (
@@ -163,7 +167,9 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
                 <span className="font-semibold text-slate-900 block mb-0.5">
                   Tôi có thể làm gì tiếp theo?
                 </span>
-                <span className="text-slate-600">{actionNext}</span>
+                <span className="text-slate-600 block break-words [overflow-wrap:anywhere]">
+                  {actionNext}
+                </span>
               </div>
             )}
           </div>

@@ -120,7 +120,7 @@ export const SearchFilterSort: React.FC<SearchFilterSortProps> = ({
                   <span>{filter.label}</span>
                   {filter.count !== undefined && (
                     <span
-                      className={`text-[10px] px-1 py-0.2 rounded-full font-bold ${
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                         isActive
                           ? 'bg-white/20 text-white'
                           : 'bg-slate-200 text-slate-700'

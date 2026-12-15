@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react';
-import { AlertCircle, CheckCircle2, HelpCircle, AlertTriangle, X } from 'lucide-react';
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { AlertCircle, CheckCircle2, HelpCircle, AlertTriangle } from 'lucide-react';
+import { useOverlayStack } from './OverlayStack';
 
 export type DialogVariant = 'danger' | 'warning' | 'info' | 'success';
 
@@ -56,33 +58,23 @@ export const Dialog: React.FC<ConfirmDialogProps> = ({
   variant = 'info',
   isLoading = false,
 }) => {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) onClose();
-    };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, isLoading, onClose]);
+  const containerRef = useOverlayStack(isOpen, onClose, isLoading);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const config = variantConfig[variant];
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs tt-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isLoading) onClose();
       }}
     >
       <div
-        className="bg-white w-full max-w-sm rounded-2xl border border-slate-200/80 p-5 shadow-xl relative animate-in zoom-in-95 duration-150"
+        ref={containerRef}
+        tabIndex={-1}
+        className="bg-white w-full max-w-sm rounded-2xl border border-slate-200/80 p-5 shadow-xl relative outline-none tt-zoom-in"
         role="alertdialog"
         aria-modal="true"
       >
@@ -102,7 +94,6 @@ export const Dialog: React.FC<ConfirmDialogProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons */}
         <div className="mt-5 flex items-center justify-end gap-2">
           <button
             type="button"
@@ -129,6 +120,7 @@ export const Dialog: React.FC<ConfirmDialogProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

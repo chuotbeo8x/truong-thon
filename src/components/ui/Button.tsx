@@ -4,6 +4,7 @@ import { tokens } from './tokens';
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
+  | 'dark'
   | 'ghost'
   | 'destructive'
   | 'destructive-outline'
@@ -26,6 +27,8 @@ const variantStyles: Record<ButtonVariant, string> = {
     'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-2xs border border-emerald-700/20',
   secondary:
     'bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-200/90 shadow-2xs',
+  dark:
+    'bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white shadow-2xs border border-slate-900',
   outline:
     'bg-transparent hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300',
   ghost:
@@ -69,7 +72,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         disabled={isDisabled}
-        className={`inline-flex items-center justify-center ${tokens.interactive} ${tokens.focusRing} ${
+        className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 ${tokens.interactive} ${tokens.focusRing} ${
           variantStyles[variant]
         } ${sizeStyles[size]} ${fullWidth ? 'w-full' : ''} ${
           isDisabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''

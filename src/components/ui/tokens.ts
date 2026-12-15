@@ -1,3 +1,5 @@
+export { formatVND, formatWater } from '../../utils/format';
+
 /**
  * Trưởng Thôn UI Design Tokens & Shared Primitives
  * Compact, accessible, high-contrast tokens optimized for dense communal operations.
@@ -47,6 +49,12 @@ export const tokens = {
       dot: 'bg-sky-500',
       label: 'Chưa ghi nước',
     },
+    exempt: {
+      bg: 'bg-slate-100 text-slate-600 border-slate-200/80',
+      badge: 'bg-slate-100 text-slate-600 border-slate-200',
+      dot: 'bg-slate-400',
+      label: 'Phòng trống',
+    },
     urgent: {
       bg: 'bg-rose-50 text-rose-900 border-rose-300',
       badge: 'bg-rose-600 text-white border-transparent',
@@ -61,13 +69,3 @@ export const tokens = {
     },
   },
 } as const;
-
-/** Formats a numeric amount to Vietnamese Dong string (e.g. 130.000 đ) */
-export function formatVND(amount: number): string {
-  return `${amount.toLocaleString('vi-VN')} đ`;
-}
-
-/** Formats water volume (e.g. 14 m³) */
-export function formatWater(m3: number): string {
-  return `${m3.toLocaleString('vi-VN')} m³`;
-}

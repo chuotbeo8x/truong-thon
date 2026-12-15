@@ -12,5 +12,6 @@ export * from './OffCanvas';
 export * from './LoadingState';
 export * from './EmptyState';
 export * from './ErrorState';
+export * from './ErrorBoundary';
 export * from './HouseholdRow';
 export * from './SearchFilterSort';

@@ -67,7 +67,7 @@ export const Logo: React.FC<LogoProps> = ({
             <span className={`font-bold font-display text-slate-900 ${titleSize} tracking-tight`}>
               Trưởng Thôn
             </span>
-            <span className="inline-flex items-center px-1.5 py-0.2 rounded-sm bg-emerald-50 text-emerald-800 text-[10px] font-medium border border-emerald-200/60">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 text-[10px] font-medium border border-emerald-200/60">
               Khu dân cư
             </span>
           </div>

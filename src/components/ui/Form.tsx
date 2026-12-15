@@ -1,10 +1,12 @@
-import React, { useId } from 'react';
+import React, { createContext, useContext, useId } from 'react';
 import { AlertCircle, ChevronDown, Check } from 'lucide-react';
 import { tokens } from './tokens';
 
+const FormFieldIdContext = createContext<string | undefined>(undefined);
+
 /**
  * 1. FormField Wrapper
- * Provides consistent Label, Required mark, Helper Text, and Error Message.
+ * Provides consistent Label, Required mark, Helper Text, Error Message, and accessible ID binding.
  */
 export interface FormFieldProps {
   label?: string;
@@ -27,40 +29,44 @@ export const FormField: React.FC<FormFieldProps> = ({
   className = '',
   children,
 }) => {
+  const autoId = useId();
+  const fieldId = id || autoId;
+
   return (
-    <div className={`space-y-1.5 ${className}`}>
-      {label && (
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor={id}
-            className="block text-xs font-semibold text-slate-900 select-none"
+    <FormFieldIdContext.Provider value={fieldId}>
+      <div className={`space-y-1.5 ${className}`}>
+        {label && (
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor={fieldId}
+              className="block text-xs font-semibold text-slate-900 select-none"
+            >
+              {label}
+              {required && <span className="text-rose-600 ml-0.5">*</span>}
+              {optional && (
+                <span className="text-[11px] font-normal text-slate-500 ml-1.5">
+                  (Tùy chọn)
+                </span>
+              )}
+            </label>
+          </div>
+        )}
+
+        <div>{children}</div>
+
+        {error ? (
+          <div
+            role="alert"
+            className="flex items-center gap-1.5 text-xs text-rose-600 font-medium tt-fade-in"
           >
-            {label}
-            {required && <span className="text-rose-600 ml-0.5">*</span>}
-            {optional && (
-              <span className="text-[11px] font-normal text-slate-600 ml-1.5">
-                (Tùy chọn)
-              </span>
-            )}
-          </label>
-        </div>
-      )}
-
-      <div>{children}</div>
-
-      {/* Field-level error indicator */}
-      {error ? (
-        <div
-          role="alert"
-          className="flex items-center gap-1.5 text-xs text-rose-600 font-medium animate-in fade-in duration-150"
-        >
-          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      ) : helperText ? (
-        <p className="text-[11px] text-slate-600 leading-snug">{helperText}</p>
-      ) : null}
-    </div>
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        ) : helperText ? (
+          <p className="text-[11px] text-slate-500 leading-snug">{helperText}</p>
+        ) : null}
+      </div>
+    </FormFieldIdContext.Provider>
   );
 };
 
@@ -86,28 +92,32 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       addonLeft,
       className = '',
       disabled,
+      id,
       ...props
     },
     ref
   ) => {
+    const contextId = useContext(FormFieldIdContext);
+    const inputId = id ?? contextId;
     const hasError = Boolean(error);
 
     return (
       <div className="relative flex items-center w-full">
         {addonLeft && (
-          <span className="inline-flex items-center px-3 py-2 border border-r-0 border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium rounded-l-xl select-none shrink-0">
+          <span className="inline-flex items-center px-3 py-2 border border-r-0 border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium rounded-l-xl select-none shrink-0 min-h-[40px]">
             {addonLeft}
           </span>
         )}
         {leftIcon && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 pointer-events-none flex items-center justify-center">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none flex items-center justify-center">
             {leftIcon}
           </span>
         )}
         <input
           ref={ref}
+          id={inputId}
           disabled={disabled}
-          className={`w-full text-xs sm:text-sm text-slate-900 bg-white placeholder:text-slate-600 border rounded-xl px-3.5 py-2 transition-colors min-h-[40px] ${
+          className={`w-full text-xs sm:text-sm text-slate-900 bg-white placeholder:text-slate-400 border rounded-xl px-3.5 py-2 transition-colors min-h-[40px] ${
             tokens.focusRing
           } ${
             hasError
@@ -125,12 +135,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {...props}
         />
         {rightIcon && !addonRight && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 flex items-center justify-center pointer-events-none">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 flex items-center justify-center pointer-events-none">
             {rightIcon}
           </span>
         )}
         {addonRight && (
-          <span className="inline-flex items-center px-3 py-2 border border-l-0 border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium rounded-r-xl select-none shrink-0">
+          <span className="inline-flex items-center px-3 py-2 border border-l-0 border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium rounded-r-xl select-none shrink-0 min-h-[40px]">
             {addonRight}
           </span>
         )}
@@ -145,7 +155,7 @@ Input.displayName = 'Input';
  * 3. Currency / Numeric Input
  */
 export interface CurrencyInputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   value?: number | string;
   onChangeValue?: (val: number) => void;
   suffix?: string;
@@ -164,19 +174,22 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
 }) => {
   const numVal =
     typeof value === 'number'
-      ? value
-      : parseInt(String(value).replace(/\D/g, ''), 10) || 0;
+      ? Number.isFinite(value)
+        ? Math.max(0, Math.round(value))
+        : 0
+      : parseInt(String(value ?? '').replace(/\D/g, ''), 10) || 0;
 
   const displayString = numVal > 0 ? numVal.toLocaleString('vi-VN') : '';
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, '');
-    const parsed = parseInt(raw, 10) || 0;
+    const parsed = raw === '' ? 0 : parseInt(raw, 10) || 0;
     if (onChangeValue) onChangeValue(parsed);
   };
 
   return (
     <Input
+      {...props}
       type="text"
       inputMode="numeric"
       value={displayString}
@@ -186,7 +199,6 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
       error={error}
       disabled={disabled}
       className={`tabular-nums text-right font-semibold ${className}`}
-      {...props}
     />
   );
 };
@@ -200,15 +212,18 @@ export interface TextareaProps
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ error, disabled, className = '', rows = 3, ...props }, ref) => {
+  ({ error, disabled, className = '', rows = 3, id, ...props }, ref) => {
+    const contextId = useContext(FormFieldIdContext);
+    const textareaId = id ?? contextId;
     const hasError = Boolean(error);
 
     return (
       <textarea
         ref={ref}
+        id={textareaId}
         disabled={disabled}
         rows={rows}
-        className={`w-full text-xs sm:text-sm text-slate-900 bg-white placeholder:text-slate-600 border rounded-xl p-3 transition-colors ${
+        className={`w-full text-xs sm:text-sm text-slate-900 bg-white placeholder:text-slate-400 border rounded-xl p-3 transition-colors ${
           tokens.focusRing
         } ${
           hasError
@@ -243,13 +258,16 @@ export interface SelectProps
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ options, error, disabled, className = '', ...props }, ref) => {
+  ({ options, error, disabled, className = '', id, ...props }, ref) => {
+    const contextId = useContext(FormFieldIdContext);
+    const selectId = id ?? contextId;
     const hasError = Boolean(error);
 
     return (
       <div className="relative w-full">
         <select
           ref={ref}
+          id={selectId}
           disabled={disabled}
           className={`w-full appearance-none text-xs sm:text-sm text-slate-900 bg-white border rounded-xl pl-3.5 pr-9 py-2 transition-colors min-h-[40px] cursor-pointer ${
             tokens.focusRing
@@ -270,7 +288,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
-        <ChevronDown className="w-4 h-4 text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       </div>
     );
   }
@@ -496,12 +514,13 @@ export function SegmentedControl<T extends string = string>({
   className = '',
 }: SegmentedControlProps<T>) {
   const py = size === 'sm' ? 'py-1' : 'py-1.5';
+  const px = size === 'sm' ? 'px-2' : 'px-2.5';
   const text = size === 'sm' ? 'text-xs' : 'text-xs sm:text-sm';
 
   return (
     <div
       role="tablist"
-      className={`inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/80 w-full ${className}`}
+      className={`inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/80 w-full overflow-hidden ${className}`}
     >
       {options.map((opt) => {
         const isActive = opt.value === value;
@@ -512,7 +531,7 @@ export function SegmentedControl<T extends string = string>({
             aria-selected={isActive}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 ${py} px-2.5 rounded-lg ${text} font-medium transition-all ${
+            className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1 ${py} ${px} rounded-lg ${text} font-medium transition-all ${
               tokens.focusRing
             } ${
               isActive
@@ -524,7 +543,7 @@ export function SegmentedControl<T extends string = string>({
             <span className="truncate">{opt.label}</span>
             {opt.badge !== undefined && (
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold leading-none ${
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none shrink-0 ${
                   isActive
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-200 text-slate-700'

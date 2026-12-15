@@ -1,31 +1,35 @@
 import React from 'react';
-import { CheckSquare, Users, Droplet, Settings } from 'lucide-react';
+import { CheckSquare, Users, Droplet, Settings, Wallet } from 'lucide-react';
 
-export type TabType = 'home' | 'money' | 'contacts' | 'settings';
+export type TabType = 'home' | 'expenses' | 'contacts' | 'settings';
 
 interface BottomBarProps {
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
   pendingCount: number;
+  isClosedPeriod?: boolean;
   onQuickAction: () => void;
-  onOpenSettings?: () => void;
+  onOpenExpenses: () => void;
+  onOpenSettings: () => void;
 }
 
 export const BottomBar: React.FC<BottomBarProps> = ({
   activeTab,
   onTabChange,
   pendingCount,
+  isClosedPeriod = false,
   onQuickAction,
+  onOpenExpenses,
   onOpenSettings,
 }) => {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 select-none md:hidden">
-      <nav className="max-w-md mx-auto flex justify-between items-center px-4 py-2">
-        {/* Tab 1: Cần làm (Home) */}
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 select-none md:hidden pb-safe">
+      <nav className="max-w-md mx-auto flex justify-between items-center px-2.5 pt-1.5">
+        {/* Tab 1: Cần làm */}
         <button
           type="button"
           onClick={() => onTabChange('home')}
-          className={`flex flex-col items-center gap-1 transition-colors active:scale-95 cursor-pointer py-1 px-2.5 rounded-lg ${
+          className={`flex flex-col items-center gap-0.5 transition-colors active:scale-95 cursor-pointer py-1 px-2 rounded-lg ${
             activeTab === 'home'
               ? 'text-emerald-700 font-semibold'
               : 'text-slate-500 hover:text-slate-800 font-normal'
@@ -39,49 +43,73 @@ export const BottomBar: React.FC<BottomBarProps> = ({
               </span>
             )}
           </div>
-          <span className="text-[11px]">Cần làm</span>
+          <span className="text-[10px]">Cần làm</span>
+        </button>
+
+        {/* Tab 2: Sổ chi */}
+        <button
+          type="button"
+          onClick={() => {
+            onTabChange('expenses');
+            onOpenExpenses();
+          }}
+          className={`flex flex-col items-center gap-0.5 transition-colors active:scale-95 cursor-pointer py-1 px-2 rounded-lg ${
+            activeTab === 'expenses'
+              ? 'text-emerald-700 font-semibold'
+              : 'text-slate-500 hover:text-slate-800 font-normal'
+          }`}
+        >
+          <Wallet className="w-5 h-5" />
+          <span className="text-[10px]">Sổ chi</span>
         </button>
 
         {/* Center Quick Action: Ghi số nước */}
         <button
           type="button"
           onClick={onQuickAction}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-medium transition-colors cursor-pointer shadow-xs"
-          title="Ghi nhanh số nước"
+          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer shadow-xs active:scale-95 ${
+            isClosedPeriod
+              ? 'bg-slate-800 hover:bg-slate-900 text-white'
+              : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+          }`}
+          title={isClosedPeriod ? 'Xem lại chỉ số nước' : 'Ghi nhanh số nước'}
         >
           <Droplet className="w-3.5 h-3.5 fill-white" />
-          <span>Ghi số nước</span>
+          <span>{isClosedPeriod ? 'Số nước' : 'Ghi nước'}</span>
         </button>
 
-        {/* Tab 2: Danh bạ */}
+        {/* Tab 3: Danh bạ */}
         <button
           type="button"
           onClick={() => onTabChange('contacts')}
-          className={`flex flex-col items-center gap-1 transition-colors active:scale-95 cursor-pointer py-1 px-2.5 rounded-lg ${
+          className={`flex flex-col items-center gap-0.5 transition-colors active:scale-95 cursor-pointer py-1 px-2 rounded-lg ${
             activeTab === 'contacts'
               ? 'text-emerald-700 font-semibold'
               : 'text-slate-500 hover:text-slate-800 font-normal'
           }`}
         >
           <Users className="w-5 h-5" />
-          <span className="text-[11px]">Danh bạ</span>
+          <span className="text-[10px]">Danh bạ</span>
         </button>
 
-        {/* Tab 3: Sổ bộ & Cài đặt */}
-        {onOpenSettings && (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="flex flex-col items-center gap-1 transition-colors active:scale-95 cursor-pointer py-1 px-2.5 rounded-lg text-slate-500 hover:text-slate-800 font-normal"
-            title="Sổ bộ & Cài đặt"
-          >
-            <Settings className="w-5 h-5" />
-            <span className="text-[11px]">Sổ bộ</span>
-          </button>
-        )}
+        {/* Tab 4: Sổ bộ & Cài đặt */}
+        <button
+          type="button"
+          onClick={() => {
+            onTabChange('settings');
+            onOpenSettings();
+          }}
+          className={`flex flex-col items-center gap-0.5 transition-colors active:scale-95 cursor-pointer py-1 px-2 rounded-lg ${
+            activeTab === 'settings'
+              ? 'text-emerald-700 font-semibold'
+              : 'text-slate-500 hover:text-slate-800 font-normal'
+          }`}
+          title="Sổ bộ & Cài đặt"
+        >
+          <Settings className="w-5 h-5" />
+          <span className="text-[10px]">Sổ bộ</span>
+        </button>
       </nav>
     </div>
   );
 };
-
-

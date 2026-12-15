@@ -3,10 +3,10 @@ import {
   CheckCircle2,
   Clock,
   Droplet,
-  AlertCircle,
   AlertTriangle,
   Flame,
   HelpCircle,
+  Home,
 } from 'lucide-react';
 import { tokens } from './tokens';
 
@@ -15,6 +15,7 @@ export type StatusType =
   | 'unpaid'
   | 'partial'
   | 'pending_water'
+  | 'exempt'
   | 'urgent'
   | 'neutral';
 
@@ -53,6 +54,11 @@ const statusConfig: Record<
     classes: tokens.status.pending_water.badge,
     icon: <Droplet className="w-3 h-3 text-sky-700" />,
     defaultLabel: 'Chưa ghi nước',
+  },
+  exempt: {
+    classes: tokens.status.exempt.badge,
+    icon: <Home className="w-3 h-3 text-slate-500" />,
+    defaultLabel: 'Phòng trống',
   },
   urgent: {
     classes: tokens.status.urgent.badge,

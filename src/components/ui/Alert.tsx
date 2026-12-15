@@ -68,12 +68,12 @@ export const Alert: React.FC<AlertProps> = ({
   onClose,
   className = '',
 }) => {
-  const styles = variantStyles[variant];
+  const styles = variantStyles[variant] || variantStyles.info;
 
   return (
     <div
       role="alert"
-      className={`p-3.5 sm:p-4 rounded-xl border ${styles.container} flex items-start justify-between gap-3 shadow-2xs transition-all ${className}`}
+      className={`p-3.5 sm:p-4 rounded-xl border ${styles.container} flex items-start justify-between gap-3 shadow-2xs transition-all tt-fade-in ${className}`}
     >
       <div className="flex items-start gap-3 min-w-0">
         <div className={`mt-0.5 shrink-0 ${styles.iconColor}`}>{styles.icon}</div>

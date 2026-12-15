@@ -1,5 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useOverlayStack } from './OverlayStack';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -31,35 +33,24 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = 'md',
   className = '',
 }) => {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  const containerRef = useOverlayStack(isOpen, onClose);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs tt-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`bg-white w-full ${maxWidthClasses[maxWidth]} rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xl relative max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-150 ${className}`}
+        ref={containerRef}
+        tabIndex={-1}
+        className={`bg-white w-full ${maxWidthClasses[maxWidth]} rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xl relative max-h-[90vh] flex flex-col outline-none tt-zoom-in ${className}`}
         role="dialog"
         aria-modal="true"
       >
-        {/* Header */}
         {(title || icon) && (
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -85,25 +76,24 @@ export const Modal: React.FC<ModalProps> = ({
               onClick={onClose}
               type="button"
               aria-label="Đóng"
-              className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer transition-colors shrink-0"
+              className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer transition-colors shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* Content Body */}
         <div className="py-3.5 overflow-y-auto flex-1 text-slate-700 text-xs">
           {children}
         </div>
 
-        {/* Footer */}
         {footer && (
           <div className="pt-3 border-t border-slate-100 shrink-0 flex items-center justify-end gap-2">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

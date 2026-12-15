@@ -84,7 +84,7 @@ export const HouseholdListSkeleton: React.FC<{
               <Skeleton className="h-2.5 w-40" />
             </div>
           </div>
-          <div className="space-y-1 text-right shrink-0 hidden xs:block">
+          <div className="space-y-1 text-right shrink-0">
             <Skeleton className="h-3.5 w-20 ml-auto" />
             <Skeleton className="h-2.5 w-12 ml-auto" />
           </div>
@@ -131,7 +131,7 @@ export const ModalSheetSkeleton: React.FC<{ className?: string }> = ({
 /** Full Page Initial Loading Skeleton */
 export const DashboardSkeleton: React.FC = () => {
   return (
-    <div className="space-y-5 animate-in fade-in duration-200 select-none">
+    <div className="space-y-5 tt-fade-in select-none">
       {/* Top Header skeleton */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -179,7 +179,7 @@ export const LoadingOverlay: React.FC<{
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 backdrop-blur-2xs animate-in fade-in duration-150 p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/30 backdrop-blur-2xs tt-fade-in p-4"
     >
       <div className="bg-white px-5 py-4 rounded-2xl border border-slate-200/80 shadow-xl flex items-center gap-3.5 max-w-sm w-full select-none">
         <Spinner size="md" />
