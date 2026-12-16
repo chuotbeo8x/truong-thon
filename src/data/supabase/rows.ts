@@ -154,11 +154,19 @@ export interface TemplateRow {
   name: string;
   unit: string;
   charges: MeterCharge[];
+  initial_readings?: Record<string, number> | null;
   created_at: string;
 }
 
 export function toTemplate(row: TemplateRow): MeterTemplate {
-  return { id: row.id, name: row.name, unit: row.unit, charges: row.charges, createdAt: row.created_at };
+  return {
+    id: row.id,
+    name: row.name,
+    unit: row.unit,
+    charges: row.charges,
+    initialReadings: row.initial_readings ?? {},
+    createdAt: row.created_at,
+  };
 }
 
 export interface PaymentRow {

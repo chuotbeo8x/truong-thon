@@ -63,4 +63,46 @@ describe('collections by meter reading (sample data)', () => {
     await data.saveMeterTemplate('g1', water!.id, { name: 'Tiền nước', unit: 'm³', charges: [] });
     expect((await data.listMeterTemplates('g1'))[0]?.unit).toBe('m³');
   });
+
+  it('uses template initialReadings for month 1 and carries forward subsequent months', async () => {
+    const data = createDemoSource();
+    await data.signIn();
+    const [h0, h1, h2] = await data.listHouseholds('g1');
+    const tplId = await data.saveMeterTemplate('g1', null, {
+      name: 'Điện chung',
+      unit: 'kWh',
+      charges: [],
+      initialReadings: { [h0!.id]: 100, [h1!.id]: 250 },
+    });
+
+    const m1Id = await data.createMeterMonth('g1', tplId, 'Điện chung tháng 1/2027');
+    const m1 = (await data.getCollection('g1', m1Id)).collection.meter!;
+    expect(m1.readings.find((r) => r.householdId === h0!.id)).toMatchObject({ prev: 100, curr: null });
+    expect(m1.readings.find((r) => r.householdId === h1!.id)).toMatchObject({ prev: 250, curr: null });
+    expect(m1.readings.find((r) => r.householdId === h2!.id)).toMatchObject({ prev: null, curr: null });
+
+    await data.saveMeterReadings('g1', m1Id, {
+      billAmount: null,
+      otherBills: null,
+      readings: m1.readings.map((r) => ({
+        householdId: r.householdId!,
+        houseNo: r.houseNo,
+        prev: r.prev,
+        curr: r.householdId === h0!.id ? 125 : null,
+      })),
+    });
+
+    await data.saveMeterTemplate('g1', tplId, {
+      name: 'Điện chung',
+      unit: 'kWh',
+      charges: [],
+      initialReadings: { [h0!.id]: 100, [h1!.id]: 250, [h2!.id]: 75 },
+    });
+
+    const m2Id = await data.createMeterMonth('g1', tplId, 'Điện chung tháng 2/2027');
+    const m2 = (await data.getCollection('g1', m2Id)).collection.meter!;
+    expect(m2.readings.find((r) => r.householdId === h0!.id)).toMatchObject({ prev: 125, curr: null });
+    expect(m2.readings.find((r) => r.householdId === h1!.id)).toMatchObject({ prev: 250, curr: null });
+    expect(m2.readings.find((r) => r.householdId === h2!.id)).toMatchObject({ prev: 75, curr: null });
+  });
 });

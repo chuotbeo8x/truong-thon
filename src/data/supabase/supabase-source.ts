@@ -646,7 +646,7 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
 
     async listMeterTemplates(groupId) {
       const rows = (await run(
-        db.from('meter_templates').select('id, name, unit, charges, created_at').eq('group_id', groupId),
+        db.from('meter_templates').select('id, name, unit, charges, initial_readings, created_at').eq('group_id', groupId),
       )) as TemplateRow[];
       return rows.map(toTemplate).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
     },
@@ -657,7 +657,7 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
         await run(
           db
             .from('meter_templates')
-            .update({ name: value.name, unit: value.unit, charges: value.charges })
+            .update({ name: value.name, unit: value.unit, charges: value.charges, initial_readings: value.initialReadings })
             .eq('id', templateId)
             .eq('group_id', groupId),
         );
@@ -666,7 +666,14 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
       const row = (await run(
         db
           .from('meter_templates')
-          .insert({ group_id: groupId, name: value.name, unit: value.unit, charges: value.charges, created_by: await myId() })
+          .insert({
+            group_id: groupId,
+            name: value.name,
+            unit: value.unit,
+            charges: value.charges,
+            initial_readings: value.initialReadings,
+            created_by: await myId(),
+          })
           .select('id')
           .single(),
       )) as { id: string };

@@ -507,7 +507,18 @@
     "spikeWarningTitle": "Có chỉ số tăng bất thường",
     "spikeWarningHint": "Kiểm tra lại các nhà đánh dấu vàng bên dưới trước khi lưu để tránh nhập nhầm số.",
     "spikeRow": "Dùng {{used}} {{unit}} — tăng đột biến, cần kiểm tra lại",
-    "zeroDue": "Dùng 0 {{unit}} · 0 đ (không tính tiền)"
+    "zeroDue": "Dùng 0 {{unit}} · 0 đ (không tính tiền)",
+    "initialReadings": "Chỉ số ban đầu",
+    "initialReadingsHint": "Ghi số đồng hồ hiện tại của từng nhà (tuỳ chọn). Tháng đầu tiên sẽ tự lấy làm Số cũ để bạn chỉ cần nhập Số mới.",
+    "initialPlaceholder": "Để trống",
+    "initialOf": "Chỉ số ban đầu nhà {{houseNo}}",
+    "initialCount_one": "Đã ghi chỉ số ban đầu {{count}} nhà",
+    "initialCount_other": "Đã ghi chỉ số ban đầu {{count}} nhà",
+    "saveTemplateOnly": "Chỉ lưu mẫu",
+    "createMonthYear": "Tạo tháng {{month}}/{{year}}",
+    "housesHintLocked": "Số cũ đã lấy tự động từ kỳ trước (hoặc chỉ số ban đầu). Bạn chỉ cần nhập Số mới.",
+    "editPrev": "Sửa số cũ",
+    "lockPrev": "Khoá số cũ"
   },
   "poll": {
     "title": "Lấy ý kiến",

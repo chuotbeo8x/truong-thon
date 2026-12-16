@@ -350,22 +350,23 @@ function sampleWater(
   day: (offset: number) => string,
   at: (offset: number, hour: number, minute?: number) => string,
 ): { template: MeterTemplate; collections: DemoGroup['collections'] } {
+  const rows = households.map((h, index) => {
+    const [last, current] = WATER_USE[index % WATER_USE.length]!;
+    const start = 120 + index * 37;
+    return { h, start, mid: start + last, end: start + last + current };
+  });
   const template: MeterTemplate = {
     id: 't1',
     name: 'Tiền nước',
     unit: 'khối',
     charges: WATER_CHARGES,
+    initialReadings: Object.fromEntries(rows.map(({ h, start }) => [h.id, start])),
     createdAt: at(-40, 9),
   };
   const monthName = (offset: number) => {
     const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
     return `Tiền nước tháng ${d.getMonth() + 1}/${d.getFullYear()}`;
   };
-  const rows = households.map((h, index) => {
-    const [last, current] = WATER_USE[index % WATER_USE.length]!;
-    const start = 120 + index * 37;
-    return { h, start, mid: start + last, end: start + last + current };
-  });
 
   const lastReadings = rows.map(({ h, start, mid }) => ({
     householdId: h.id,

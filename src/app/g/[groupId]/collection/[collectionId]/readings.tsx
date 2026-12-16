@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -78,6 +78,7 @@ function ReadingsForm({
   const errorText = useErrorText();
   const groupId = useGroupId();
   const save = useSaveMeterReadings(groupId, collection.id);
+  const [editPrev, setEditPrev] = useState(false);
   const meter = collection.meter!;
   const unit = meter.unit;
 
@@ -92,6 +93,7 @@ function ReadingsForm({
       }),
     };
   }, [meter, households]);
+  const hasAnyPrev = defaultValues.readings.some((r) => r.prev !== null);
 
   const {
     control,
@@ -168,7 +170,19 @@ function ReadingsForm({
       </Card>
 
       <Section title={t('meter.houses')}>
-        <Text variant="muted">{t('meter.housesHint')}</Text>
+        <View className="flex-row items-center justify-between gap-2">
+          <Text variant="muted" className="flex-1">
+            {!editPrev && hasAnyPrev ? t('meter.housesHintLocked') : t('meter.housesHint')}
+          </Text>
+          {hasAnyPrev ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              label={editPrev ? t('meter.lockPrev') : t('meter.editPrev')}
+              onPress={() => setEditPrev((v) => !v)}
+            />
+          ) : null}
+        </View>
         {spikes.size > 0 ? (
           <Card className="border-warning/40 bg-warning/10">
             <View className="flex-row items-start gap-3">
@@ -198,6 +212,7 @@ function ReadingsForm({
             const below = row?.prev != null && row?.curr != null && row.curr < row.prev;
             const due = dueOf.get(h.id);
             const hasSpike = units !== null && spikes.has(h.id);
+            const lockPrev = !editPrev && defaultValues.readings[index]?.prev !== null;
             const rowError = errors.readings?.[index]?.curr?.message ?? errors.readings?.[index]?.prev?.message;
             return (
               <Fragment key={h.id}>
@@ -213,11 +228,19 @@ function ReadingsForm({
                       ) : null}
                     </View>
                     <View className="w-24">
-                      <NumberInput
-                        control={control}
-                        name={`readings.${index}.prev`}
-                        accessibilityLabel={t('meter.prevOf', { houseNo: h.houseNo })}
-                      />
+                      {lockPrev ? (
+                        <View className="min-h-12 items-center justify-center rounded-md bg-background/70 px-2">
+                          <Text variant="muted" className="font-medium tabular-nums">
+                            {row?.prev ?? ''}
+                          </Text>
+                        </View>
+                      ) : (
+                        <NumberInput
+                          control={control}
+                          name={`readings.${index}.prev`}
+                          accessibilityLabel={t('meter.prevOf', { houseNo: h.houseNo })}
+                        />
+                      )}
                     </View>
                     <View className="w-24">
                       <NumberInput

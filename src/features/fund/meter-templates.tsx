@@ -4,14 +4,14 @@ import { View } from 'react-native';
 
 import { Button, Card, IconTile, QueryState, Section, Text, useToast } from '@/components/ui';
 import { Gauge, Pencil, Plus } from '@/components/ui/icons';
-import { can, meterMonth, type Role } from '@/core';
+import { can, meterMonth, nextMeterMonth, type Role } from '@/core';
 import type { MeterTemplate } from '@/data';
 import { useCollections, useCreateMeterMonth, useMeterTemplates } from '@/features/fund/fund';
 import { useMeterMonthName } from '@/features/fund/meter';
 import { useErrorText } from '@/hooks/use-error-text';
 import { toAppError } from '@/lib/errors';
 
-/** The saved meter collections ("Tiền nước"), each with a button that makes this month's collection. */
+/** The saved meter collections ("Tiền nước"), each with actions to create the next month or open the current month. */
 export function MeterTemplates({ groupId, role }: { groupId: string; role: Role | null }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -27,20 +27,7 @@ export function MeterTemplates({ groupId, role }: { groupId: string; role: Role 
     router.replace({ pathname: '/g/[groupId]/collection/[collectionId]/readings', params: { groupId, collectionId } });
   const newTemplate = () => router.push({ pathname: '/g/[groupId]/meter/new', params: { groupId } });
 
-  const thisMonth = (template: MeterTemplate) => {
-    const name = monthName(template.name);
-    return { name, existing: collections.data?.find((c) => c.meter?.templateId === template.id && c.name === name) };
-  };
-
-  const make = (template: MeterTemplate) => {
-    const { name, existing } = thisMonth(template);
-    if (existing) {
-      router.replace({
-        pathname: '/g/[groupId]/collection/[collectionId]',
-        params: { groupId, collectionId: existing.id },
-      });
-      return;
-    }
+  const makeNext = (template: MeterTemplate, name: string) => {
     createMonth.mutate(
       { templateId: template.id, name },
       {
@@ -60,7 +47,12 @@ export function MeterTemplates({ groupId, role }: { groupId: string; role: Role 
             <Text variant="muted">{canTemplate ? t('meter.templatesEmpty') : t('meter.leaderOnly')}</Text>
           ) : null}
           {list.map((template) => {
-            const { existing } = thisMonth(template);
+            const templateCollections = (collections.data ?? []).filter((c) => c.meter?.templateId === template.id);
+            const currentName = monthName(template.name);
+            const currentExisting = templateCollections.find((c) => c.name === currentName);
+            const next = nextMeterMonth(templateCollections.map((c) => c.name));
+            const nextName = monthName(template.name, next);
+            const initialCount = Object.keys(template.initialReadings ?? {}).length;
             return (
               <Card key={template.id}>
                 <View className="flex-row items-start gap-3">
@@ -72,16 +64,31 @@ export function MeterTemplates({ groupId, role }: { groupId: string; role: Role 
                         ? t('meter.templateLine', { unit: template.unit, n: template.charges.length })
                         : t('meter.templateLineNoCharge', { unit: template.unit })}
                     </Text>
+                    {initialCount > 0 ? (
+                      <Text variant="caption">{t('meter.initialCount', { count: initialCount })}</Text>
+                    ) : null}
                   </View>
                 </View>
                 <View className="flex-row flex-wrap gap-2">
-                  {can(role, 'collection.create') || existing ? (
+                  {can(role, 'collection.create') ? (
                     <Button
                       className="flex-1"
                       variant="secondary"
-                      label={existing ? t('meter.openMonth', { month }) : t('meter.createMonth', { month })}
+                      label={t('meter.createMonthYear', { month: next.month, year: next.year })}
                       loading={createMonth.isPending && createMonth.variables?.templateId === template.id}
-                      onPress={() => make(template)}
+                      onPress={() => makeNext(template, nextName)}
+                    />
+                  ) : null}
+                  {currentExisting ? (
+                    <Button
+                      variant="ghost"
+                      label={t('meter.openMonth', { month })}
+                      onPress={() =>
+                        router.replace({
+                          pathname: '/g/[groupId]/collection/[collectionId]',
+                          params: { groupId, collectionId: currentExisting.id },
+                        })
+                      }
                     />
                   ) : null}
                   {canTemplate ? (

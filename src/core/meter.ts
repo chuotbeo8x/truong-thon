@@ -154,3 +154,22 @@ export function meterDueFor(bill: MeterBill, householdId: string): number | null
 export function meterMonth(now: Date = new Date()): { month: number; year: number } {
   return { month: now.getMonth() + 1, year: now.getFullYear() };
 }
+
+/** Picks the next unused month/year for a template: current month if free, otherwise after the latest one. */
+export function nextMeterMonth(
+  existingNames: readonly string[],
+  now: Date = new Date(),
+): { month: number; year: number } {
+  const existing = new Set<number>();
+  for (const name of existingNames) {
+    const match = /(?:^|[^\d])(1[0-2]|0?[1-9])\/(20\d{2})(?:[^\d]|$)/.exec(name);
+    if (!match) continue;
+    const month = Number(match[1]);
+    const year = Number(match[2]);
+    existing.add(year * 12 + (month - 1));
+  }
+  const cur = now.getFullYear() * 12 + now.getMonth();
+  if (!existing.has(cur)) return { month: now.getMonth() + 1, year: now.getFullYear() };
+  const next = Math.max(cur, ...existing) + 1;
+  return { month: (next % 12) + 1, year: Math.floor(next / 12) };
+}

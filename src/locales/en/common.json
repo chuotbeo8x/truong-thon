@@ -507,7 +507,18 @@
     "spikeWarningTitle": "Unusual usage spike",
     "spikeWarningHint": "Double-check the highlighted houses below before saving.",
     "spikeRow": "Used {{used}} {{unit}} — unusual jump, please check",
-    "zeroDue": "Used 0 {{unit}} · 0 đ (not charged)"
+    "zeroDue": "Used 0 {{unit}} · 0 đ (not charged)",
+    "initialReadings": "Initial readings",
+    "initialReadingsHint": "Enter each house's starting meter reading (optional). The first month uses these as Old readings so you only enter New readings.",
+    "initialPlaceholder": "Optional",
+    "initialOf": "Initial reading for house {{houseNo}}",
+    "initialCount_one": "Starting reading saved for {{count}} house",
+    "initialCount_other": "Starting readings saved for {{count}} houses",
+    "saveTemplateOnly": "Save template only",
+    "createMonthYear": "Make {{month}}/{{year}}",
+    "housesHintLocked": "Old readings are filled automatically from last month (or initial readings). Just enter New readings.",
+    "editPrev": "Edit old",
+    "lockPrev": "Lock old"
   },
   "poll": {
     "title": "Question",

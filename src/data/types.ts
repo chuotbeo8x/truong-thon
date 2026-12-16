@@ -63,6 +63,7 @@ export interface MeterTemplate {
   name: string;
   unit: string;
   charges: MeterCharge[];
+  initialReadings: Record<string, number>;
   createdAt: string;
 }
 

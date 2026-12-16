@@ -4,6 +4,7 @@ import {
   meterHouseholdIds,
   meterReadHouseholdIds,
   meterUnitPrice,
+  nextMeterMonth,
   type MeterCharge,
 } from '../meter';
 
@@ -108,5 +109,19 @@ describe('meter collections', () => {
       { householdId: 'd', houseNo: '4', prev: 0, curr: 25 },
     ]);
     expect(normal.size).toBe(0);
+  });
+
+  it('picks the next unused month and year for a template', () => {
+    const dec = new Date(2026, 11, 15);
+    expect(nextMeterMonth([], dec)).toEqual({ month: 12, year: 2026 });
+    expect(nextMeterMonth(['Tiền nước tháng 11/2026'], dec)).toEqual({ month: 12, year: 2026 });
+    expect(nextMeterMonth(['Tiền nước tháng 11/2026', 'Tiền nước tháng 12/2026'], dec)).toEqual({
+      month: 1,
+      year: 2027,
+    });
+    expect(nextMeterMonth(['Tiền nước tháng 12/2026', 'Tiền nước tháng 1/2027'], dec)).toEqual({
+      month: 2,
+      year: 2027,
+    });
   });
 });

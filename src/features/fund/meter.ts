@@ -30,6 +30,8 @@ export function cumulativeSurplus(collection: Collection, all: readonly Collecti
 /** "Tiền nước tháng 12/2026": the name of a new month made from a template. */
 export function useMeterMonthName() {
   const { t } = useTranslation();
-  return (templateName: string, now: Date = new Date()) =>
-    t('meter.monthName', { name: templateName.trim(), month: now.getMonth() + 1, year: now.getFullYear() });
+  return (templateName: string, target: Date | { month: number; year: number } = new Date()) => {
+    const { month, year } = target instanceof Date ? { month: target.getMonth() + 1, year: target.getFullYear() } : target;
+    return t('meter.monthName', { name: templateName.trim(), month, year });
+  };
 }

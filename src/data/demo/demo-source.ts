@@ -587,13 +587,18 @@ export function createDemoSource(): DataSource {
       const value = meterTemplateSchema.parse(input);
       if (templateId) {
         const template = g.meterTemplates.find((x) => x.id === templateId) ?? fail('not_found');
-        Object.assign(template, value);
+        Object.assign(template, { ...value, initialReadings: { ...value.initialReadings } });
         await save();
         return templateId;
       }
       if (g.meterTemplates.length >= LIMITS.meterTemplatesPerGroup) fail('limit_meter_templates');
       const id = newId(s, 't');
-      g.meterTemplates.push({ id, ...value, createdAt: new Date().toISOString() });
+      g.meterTemplates.push({
+        id,
+        ...value,
+        initialReadings: { ...value.initialReadings },
+        createdAt: new Date().toISOString(),
+      });
       await save();
       return id;
     },
@@ -623,12 +628,16 @@ export function createDemoSource(): DataSource {
           charges: template.charges.map((c) => ({ ...c })),
           billAmount: null,
           otherBills: null,
-          readings: sortByHouseNumber(g.households).map((h) => ({
-            householdId: h.id,
-            houseNo: h.houseNo,
-            prev: last ? lastReading(last.readings, h) : null,
-            curr: null,
-          })),
+          readings: sortByHouseNumber(g.households).map((h) => {
+            const fromLast = last ? lastReading(last.readings, h) : null;
+            const fromInitial = template.initialReadings?.[h.id] ?? null;
+            return {
+              householdId: h.id,
+              houseNo: h.houseNo,
+              prev: fromLast ?? fromInitial,
+              curr: null,
+            };
+          }),
         },
       });
       await save();

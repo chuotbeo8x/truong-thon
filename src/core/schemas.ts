@@ -87,6 +87,12 @@ const chargeAmount = z
   .min(1, 'validation.chargeAmount')
   .max(LIMITS.amountMax, 'validation.chargeAmount');
 
+const meterNumber = z
+  .number({ message: 'validation.reading' })
+  .int('validation.reading')
+  .min(0, 'validation.reading')
+  .max(LIMITS.meterReadingMax, 'validation.reading');
+
 /** A saved way of counting, such as "Tiền nước": its name, unit and extra lines. */
 export const meterTemplateSchema = z.object({
   // Room is left for " tháng 12/2026" in each month's name.
@@ -106,14 +112,10 @@ export const meterTemplateSchema = z.object({
       }),
     )
     .max(LIMITS.meterChargesPerTemplate, 'validation.tooManyCharges'),
+  initialReadings: z.record(z.string(), meterNumber).optional().default({}),
 });
 
-const reading = z
-  .number({ message: 'validation.reading' })
-  .int('validation.reading')
-  .min(0, 'validation.reading')
-  .max(LIMITS.meterReadingMax, 'validation.reading')
-  .nullable();
+const reading = meterNumber.nullable();
 
 /** One month's bills and readings. A house left without a new reading owes nothing yet. */
 export const meterReadingsSchema = z.object({
