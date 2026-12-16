@@ -3,6 +3,8 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+WebBrowser.maybeCompleteAuthSession();
+
 /**
  * Google sign-in. On the web the page goes to Google and comes back signed in
  * (src/lib/supabase.ts reads the answer from the address). On a phone a browser
@@ -10,9 +12,11 @@ import { Platform } from 'react-native';
  */
 export async function signInWithGoogle(db: SupabaseClient): Promise<void> {
   if (Platform.OS === 'web') {
+    const base = (process.env.EXPO_BASE_URL ?? '').replace(/\/+$/, '');
+    const redirectTo = `${window.location.origin}${base}/`;
     const { error } = await db.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.href },
+      options: { redirectTo },
     });
     if (error) throw new Error(error.message);
     // The page is leaving for Google; nothing after this runs.

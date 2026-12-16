@@ -3,7 +3,6 @@ import {
   ackLockedUntil,
   can,
   collectionSchema,
-  contributedHouseNumbers,
   expenseSchema,
   familyEventSchema,
   fundAccountSchema,
@@ -245,11 +244,11 @@ export function createDemoSource(): DataSource {
         edited: (current?.edited ?? false) || p.edits.length > 0,
       });
     }
-    const order = contributedHouseNumbers(payments);
-    const contributions = order.map((houseNo) => {
-      const total = [...totals.values()].find((t) => t.houseNo === houseNo);
-      return { houseNo, amount: c.showAmounts ? (total?.amount ?? null) : null, edited: total?.edited ?? false };
-    });
+    const contributions = sortByHouseNumber([...totals.values()]).map(({ houseNo, amount, edited }) => ({
+      houseNo,
+      amount: c.showAmounts ? amount : null,
+      edited,
+    }));
     return { ...rest, contributions, collected: payments.reduce((sum, p) => sum + p.amount, 0) };
   }
 
@@ -534,13 +533,18 @@ export function createDemoSource(): DataSource {
       const ids = new Set(g.households.map((h) => h.id));
       return [...g.collections]
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map(({ payments, exemptIds, ...c }) => ({
-          ...c,
-          paidCount: new Set(payments.map((p) => p.householdId).filter((id) => id && ids.has(id))).size,
-          exemptCount: exemptIds.length,
-          householdCount: c.meter ? meterHouseholdIds(c.meter, ids).size : g.households.length,
-          collected: payments.reduce((sum, p) => sum + p.amount, 0),
-        }));
+        .map(({ payments, exemptIds, ...c }) => {
+          const target = c.meter ? meterHouseholdIds(c.meter, ids) : ids;
+          const paidSet = new Set(payments.map((p) => p.householdId).filter((id): id is string => !!id && target.has(id)));
+          const exemptSet = new Set(exemptIds.filter((id) => target.has(id) && !paidSet.has(id)));
+          return {
+            ...c,
+            paidCount: paidSet.size,
+            exemptCount: exemptSet.size,
+            householdCount: target.size,
+            collected: payments.reduce((sum, p) => sum + p.amount, 0),
+          };
+        });
     },
     async getCollection(groupId, collectionId) {
       const { payments, exemptIds, ...c } = collection(group(await load(), groupId), collectionId);
@@ -564,6 +568,14 @@ export function createDemoSource(): DataSource {
       });
       await save();
       return id;
+    },
+    async deleteCollection(groupId, collectionId) {
+      const g = group(await load(), groupId);
+      allow(g, 'collection.delete');
+      const c = collection(g, collectionId);
+      if (c.lockedAt) fail('collection_locked');
+      g.collections = g.collections.filter((x) => x.id !== collectionId);
+      await save();
     },
     async listMeterTemplates(groupId) {
       return [...group(await load(), groupId).meterTemplates].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
@@ -630,17 +642,18 @@ export function createDemoSource(): DataSource {
       if (c.lockedAt) fail('collection_locked');
       const value = meterReadingsSchema.parse(input);
       const byId = new Map(g.households.map((h) => [h.id, h]));
+      const submittedIds = new Set(value.readings.map((r) => r.householdId).filter((id) => byId.has(id)));
       const typed = value.readings.flatMap((r) => {
+        if (r.prev === null && r.curr === null) return [];
         const h = byId.get(r.householdId);
         return h ? [{ householdId: h.id, houseNo: h.houseNo, prev: r.prev, curr: r.curr }] : [];
       });
-      const typedIds = new Set(typed.map((r) => r.householdId));
       c.meter = {
         ...c.meter,
         billAmount: value.billAmount,
         otherBills: value.otherBills,
-        // Households that left keep their row; everyone typed on the screen is replaced.
-        readings: [...c.meter.readings.filter((r) => !r.householdId || !typedIds.has(r.householdId)), ...typed],
+        // Households that left keep their row; submitted current-house rows replace old values (or clear when both null).
+        readings: [...c.meter.readings.filter((r) => !r.householdId || !submittedIds.has(r.householdId)), ...typed],
       };
       await save();
     },
@@ -721,6 +734,13 @@ export function createDemoSource(): DataSource {
       await save();
       return id;
     },
+    async editExpense(groupId, expenseId, input) {
+      const g = group(await load(), groupId);
+      allow(g, 'expense.edit');
+      const expense = g.expenses.find((e) => e.id === expenseId) ?? fail('not_found');
+      Object.assign(expense, expenseSchema.parse(input));
+      await save();
+    },
     async addExpensePhoto(groupId, expenseId, dataUrl) {
       const g = group(await load(), groupId);
       allow(g, 'expense.record');
@@ -739,6 +759,7 @@ export function createDemoSource(): DataSource {
     },
     async restoreExpense(groupId, expense) {
       const g = group(await load(), groupId);
+      allow(g, 'expense.delete');
       if (!g.expenses.some((e) => e.id === expense.id)) g.expenses.push(expense);
       await save();
     },
@@ -765,6 +786,21 @@ export function createDemoSource(): DataSource {
       });
       await save();
       return id;
+    },
+    async updateNotice(groupId, noticeId, input) {
+      const g = group(await load(), groupId);
+      allow(g, 'notice.edit');
+      const n = notice(g, noticeId);
+      const value = noticeSchema.parse(input);
+      Object.assign(n, value, { editCount: n.editCount + 1, editedAt: new Date().toISOString() });
+      await save();
+    },
+    async deleteNotice(groupId, noticeId) {
+      const g = group(await load(), groupId);
+      allow(g, 'notice.delete');
+      notice(g, noticeId);
+      g.notices = g.notices.filter((n) => n.id !== noticeId);
+      await save();
     },
     async setToldInPerson(groupId, noticeId, householdId, told) {
       const g = group(await load(), groupId);
@@ -867,6 +903,8 @@ export function createDemoSource(): DataSource {
       const p = poll(g, pollId);
       const household = g.households.find((h) => h.id === householdId) ?? fail('not_found');
       if (option !== null && (!Number.isInteger(option) || option < 0 || option >= p.options.length)) fail('invalid_input');
+      const existing = p.votes.find((v) => v.householdId === householdId);
+      if (existing && !existing.inPerson) fail('leader_only');
       p.votes = p.votes.filter((v) => v.householdId !== householdId);
       if (option !== null) {
         p.votes.push({ householdId, houseNo: household.houseNo, option, at: new Date().toISOString(), inPerson: true });

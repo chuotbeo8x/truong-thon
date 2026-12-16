@@ -28,6 +28,14 @@ export function useCreateNotice(groupId: string) {
   return useGroupMutation(groupId, (input: NoticeInput) => data.createNotice(groupId, input));
 }
 
+export function useUpdateNotice(groupId: string, noticeId: string) {
+  return useGroupMutation(groupId, (input: NoticeInput) => data.updateNotice(groupId, noticeId, input));
+}
+
+export function useDeleteNotice(groupId: string) {
+  return useGroupMutation(groupId, (noticeId: string) => data.deleteNotice(groupId, noticeId));
+}
+
 export function useToldInPerson(groupId: string, noticeId: string) {
   return useGroupMutation(groupId, ({ householdId, told }: { householdId: string; told: boolean }) =>
     sendOrKeep(

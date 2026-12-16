@@ -23,7 +23,6 @@ import {
   sortByHouseNumber,
   tallyVotes,
   type Action,
-  type DutyTurnRecord,
   type Role,
 } from '@/core';
 import { todayIso } from '@/lib/dates';
@@ -87,6 +86,7 @@ const RECEIPTS = 'receipts';
 const CONSENT_VERSION = '2026-12-12';
 /** The server hands back at most this many rows at a time. */
 const PAGE = 1000;
+const ROLE_TTL_MS = 30_000;
 
 function fail(code: string): never {
   throw new Error(code);
@@ -130,7 +130,11 @@ function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; type: string; ext:
 
 /** The group's own server: reads and writes the Supabase project in .env (docs/DECISIONS.md). */
 export function createSupabaseSource(db: SupabaseClient): DataSource {
-  const roles = new Map<string, Role>();
+  const roles = new Map<string, { role: Role; at: number }>();
+
+  function setRole(groupId: string, role: Role) {
+    roles.set(groupId, { role, at: Date.now() });
+  }
 
   async function myId(): Promise<string> {
     const { data } = await db.auth.getSession();
@@ -149,12 +153,15 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
     fail(status === 'removed' ? 'removed_from_group' : 'not_found');
   }
 
-  async function roleIn(groupId: string): Promise<Role> {
+  async function roleIn(groupId: string, refresh = false): Promise<Role> {
     const known = roles.get(groupId);
-    if (known) return known;
+    if (!refresh && known && Date.now() - known.at < ROLE_TTL_MS) return known.role;
     const role = (await run(db.rpc('member_role', { p_group_id: groupId }))) as Role | null;
-    if (!role) return missing(groupId);
-    roles.set(groupId, role);
+    if (!role) {
+      roles.delete(groupId);
+      return missing(groupId);
+    }
+    setRole(groupId, role);
     return role;
   }
 
@@ -213,14 +220,6 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
     }
   }
 
-  async function rosterRecords(rosterId: string, column: 'changes' | 'done'): Promise<DutyTurnRecord[]> {
-    const row = (await run(db.from('duty_rosters').select(column).eq('id', rosterId).maybeSingle())) as Record<
-      string,
-      DutyTurnRecord[]
-    > | null;
-    return row?.[column] ?? fail('not_found');
-  }
-
   async function insertExpense(
     groupId: string,
     expense: Pick<Expense, 'amount' | 'note' | 'spentOn'> & { id?: string; photoPaths?: string[] },
@@ -260,6 +259,13 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
       const { error } = await db.auth.signOut();
       if (error) throw new Error(error.message);
     },
+    subscribeAuth(onChange) {
+      const { data: sub } = db.auth.onAuthStateChange(() => {
+        roles.clear();
+        onChange();
+      });
+      return () => sub.subscription.unsubscribe();
+    },
 
     async listMyGroups() {
       const id = await myId();
@@ -275,7 +281,7 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
       return rows.flatMap((row) => {
         const mine = row.group_members.find((m) => m.user_id === id);
         if (!mine) return [];
-        roles.set(row.id, mine.role);
+        setRole(row.id, mine.role);
         const memberNames = new Map(row.group_members.map((m) => [m.user_id, m.display_name]));
         return [toGroup(row, mine.role, row.households[0]?.count ?? 0, memberNames)];
       });
@@ -283,7 +289,11 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
     async getGroup(groupId) {
       const row = (await run(db.from('groups').select(GROUP_COLUMNS).eq('id', groupId).maybeSingle())) as GroupRow | null;
       if (!row) return missing(groupId);
-      const [role, count, memberNames] = await Promise.all([roleIn(groupId), householdCount(groupId), names(groupId)]);
+      const [role, count, memberNames] = await Promise.all([
+        roleIn(groupId, true),
+        householdCount(groupId),
+        names(groupId),
+      ]);
       return toGroup(row, role, count, memberNames);
     },
     async createGroup(input) {
@@ -301,7 +311,7 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
           p_display_name: name.slice(0, LIMITS.nameMax),
         }),
       )) as GroupRow;
-      roles.set(row.id, 'leader');
+      setRole(row.id, 'leader');
       return toGroup(row, 'leader', 0, new Map());
     },
     async updateGroup(groupId, input) {
@@ -507,9 +517,11 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
         inserts.push({ group_id: groupId, house_no: houseNo, name: item.name, phone: item.phone, proxy_phone: item.proxyPhone });
       }
       if (current.length + inserts.length > LIMITS.householdsPerGroup) fail('limit_households');
-      for (const u of updates) {
-        await run(
-          db.from('households').update({ name: u.name, phone: u.phone, proxy_phone: u.proxyPhone }).eq('id', u.id),
+      for (let i = 0; i < updates.length; i += 20) {
+        await Promise.all(
+          updates.slice(i, i + 20).map((u) =>
+            run(db.from('households').update({ name: u.name, phone: u.phone, proxy_phone: u.proxyPhone }).eq('id', u.id)),
+          ),
         );
       }
       if (inserts.length > 0) await run(db.from('households').insert(inserts));
@@ -522,8 +534,8 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
         all<{ collection_id: string; household_id: string | null; amount: number }>((from, to) =>
           db.from('payments').select('collection_id, household_id, amount').eq('group_id', groupId).order('id').range(from, to),
         ),
-        all<{ collection_id: string }>((from, to) =>
-          db.from('exemptions').select('collection_id').eq('group_id', groupId).order('id').range(from, to),
+        all<{ collection_id: string; household_id: string }>((from, to) =>
+          db.from('exemptions').select('collection_id, household_id').eq('group_id', groupId).order('id').range(from, to),
         ),
         all<ReadingRow>((from, to) =>
           db.from('meter_readings').select(READING_COLUMNS).eq('group_id', groupId).order('id').range(from, to),
@@ -535,11 +547,18 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
         .map((row) => {
           const c = toCollection(row, readings);
           const own = payments.filter((p) => p.collection_id === row.id);
+          const target = c.meter ? meterHouseholdIds(c.meter, houses) : houses;
+          const paidSet = new Set(own.map((p) => p.household_id).filter((id): id is string => !!id && target.has(id)));
+          const exemptSet = new Set(
+            exemptions
+              .filter((e) => e.collection_id === row.id && target.has(e.household_id) && !paidSet.has(e.household_id))
+              .map((e) => e.household_id),
+          );
           return {
             ...c,
-            paidCount: new Set(own.map((p) => p.household_id).filter((id) => id && houses.has(id))).size,
-            exemptCount: exemptions.filter((e) => e.collection_id === row.id).length,
-            householdCount: c.meter ? meterHouseholdIds(c.meter, houses).size : houses.size,
+            paidCount: paidSet.size,
+            exemptCount: exemptSet.size,
+            householdCount: target.size,
             collected: own.reduce((sum, p) => sum + p.amount, 0),
           };
         });
@@ -604,6 +623,15 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
           .single(),
       )) as { id: string };
       return row.id;
+    },
+    async deleteCollection(groupId, collectionId) {
+      await allow(groupId, 'collection.delete');
+      const row = (await run(
+        db.from('collections').select('locked_at').eq('id', collectionId).eq('group_id', groupId).maybeSingle(),
+      )) as { locked_at: string | null } | null;
+      if (!row) fail('not_found');
+      if (row.locked_at) fail('collection_locked');
+      await run(db.from('collections').delete().eq('id', collectionId).eq('group_id', groupId));
     },
     async setCollectionLocked(groupId, collectionId, locked) {
       await allow(groupId, locked ? 'collection.lock' : 'collection.unlock');
@@ -671,51 +699,66 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
         householdIds(groupId),
       ]);
       const idByHouse = new Map(existing.flatMap((r) => (r.household_id ? [[r.household_id, r.id] as const] : [])));
-      // Houses that left keep their row; every house typed on the screen is saved in one go.
-      const rows = value.readings
-        .filter((r) => houses.has(r.householdId))
-        .map((r) => ({
-          id: idByHouse.get(r.householdId) ?? undefined,
+      const toDelete: string[] = [];
+      const toUpdate: {
+        id: string;
+        group_id: string;
+        collection_id: string;
+        household_id: string;
+        house_no: string;
+        prev: number | null;
+        curr: number | null;
+      }[] = [];
+      const toInsert: {
+        group_id: string;
+        collection_id: string;
+        household_id: string;
+        house_no: string;
+        prev: number | null;
+        curr: number | null;
+      }[] = [];
+      for (const r of value.readings) {
+        if (!houses.has(r.householdId)) continue;
+        const existingId = idByHouse.get(r.householdId);
+        if (r.prev === null && r.curr === null) {
+          if (existingId) toDelete.push(existingId);
+          continue;
+        }
+        const base = {
           group_id: groupId,
           collection_id: collectionId,
           household_id: r.householdId,
           house_no: r.houseNo,
           prev: r.prev,
           curr: r.curr,
-        }));
-      if (rows.length > 0) {
-        await run(db.from('meter_readings').upsert(rows, { onConflict: 'id', defaultToNull: false }));
+        };
+        if (existingId) toUpdate.push({ id: existingId, ...base });
+        else toInsert.push(base);
+      }
+      if (toDelete.length > 0) {
+        await run(db.from('meter_readings').delete().in('id', toDelete).eq('group_id', groupId));
+      }
+      if (toUpdate.length > 0) {
+        await run(db.from('meter_readings').upsert(toUpdate, { onConflict: 'id' }));
+      }
+      if (toInsert.length > 0) {
+        await run(db.from('meter_readings').insert(toInsert));
       }
     },
     async recordPayment(groupId, collectionId, householdId, input, clientId) {
       await allow(groupId, 'payment.record');
-      if (clientId) {
-        const sent = (await run(db.from('payments').select('id').eq('client_id', clientId).maybeSingle())) as {
-          id: string;
-        } | null;
-        if (sent) return sent.id;
-      }
       const value = paymentSchema.parse(input);
-      const row = (await run(
-        db
-          .from('payments')
-          .insert({
-            group_id: groupId,
-            collection_id: collectionId,
-            household_id: householdId,
-            // The database copies the house number from the household.
-            house_no: '',
-            amount: value.amount,
-            method: value.method,
-            paid_on: value.paidOn,
-            recorded_by: await myId(),
-            ...(clientId ? { client_id: clientId } : {}),
-          })
-          .select('id')
-          .single(),
-      )) as { id: string };
-      await run(db.from('exemptions').delete().eq('collection_id', collectionId).eq('household_id', householdId));
-      return row.id;
+      return (await run(
+        db.rpc('record_payment_atomic', {
+          p_group_id: groupId,
+          p_collection_id: collectionId,
+          p_household_id: householdId,
+          p_amount: value.amount,
+          p_method: value.method,
+          p_paid_on: value.paidOn,
+          p_client_id: clientId ?? null,
+        }),
+      )) as string;
     },
     async editPayment(groupId, collectionId, paymentId, input) {
       await allow(groupId, 'payment.record');
@@ -764,6 +807,17 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
       const value = expenseSchema.parse(input);
       return insertExpense(groupId, value);
     },
+    async editExpense(groupId, expenseId, input) {
+      await allow(groupId, 'expense.edit');
+      const value = expenseSchema.parse(input);
+      await run(
+        db
+          .from('expenses')
+          .update({ amount: value.amount, note: value.note, spent_on: value.spentOn })
+          .eq('id', expenseId)
+          .eq('group_id', groupId),
+      );
+    },
     async addExpensePhoto(groupId, expenseId, dataUrl, clientId) {
       await allow(groupId, 'expense.record');
       const row = (await run(
@@ -778,7 +832,7 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
       const upload = await db.storage.from(RECEIPTS).upload(path, photo.bytes, { contentType: photo.type });
       // A retry after a lost answer finds the photo already there; that is fine.
       if (upload.error && !/exists|duplicate/i.test(upload.error.message)) throw new Error(upload.error.message);
-      await run(db.from('expenses').update({ photo_paths: [...row.photo_paths, path] }).eq('id', expenseId));
+      await run(db.rpc('append_expense_photo', { p_group_id: groupId, p_expense_id: expenseId, p_path: path }));
     },
     async deleteExpense(groupId, expenseId) {
       await allow(groupId, 'expense.delete');
@@ -786,6 +840,7 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
       await run(db.from('expenses').delete().eq('id', expenseId).eq('group_id', groupId));
     },
     async restoreExpense(groupId, expense) {
+      await allow(groupId, 'expense.delete');
       await insertExpense(groupId, { ...expense, photoPaths: expense.photos.map(photoPath) });
     },
 
@@ -843,6 +898,26 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
           .single(),
       )) as { id: string };
       return row.id;
+    },
+    async updateNotice(groupId, noticeId, input) {
+      await allow(groupId, 'notice.edit');
+      const value = noticeSchema.parse(input);
+      await run(
+        db
+          .from('notices')
+          .update({
+            title: value.title,
+            body: value.body,
+            meeting_at: value.meetingAt,
+            needs_ack: value.needsAck,
+          })
+          .eq('id', noticeId)
+          .eq('group_id', groupId),
+      );
+    },
+    async deleteNotice(groupId, noticeId) {
+      await allow(groupId, 'notice.delete');
+      await run(db.from('notices').delete().eq('id', noticeId).eq('group_id', groupId));
     },
     async setToldInPerson(groupId, noticeId, householdId, told) {
       await allow(groupId, 'notice.create');
@@ -992,7 +1067,9 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
     async recordVoteInPerson(groupId, pollId, householdId, option) {
       await allow(groupId, 'poll.manage');
       if (option === null) {
-        await run(db.from('poll_votes').delete().eq('poll_id', pollId).eq('household_id', householdId));
+        await run(
+          db.from('poll_votes').delete().eq('poll_id', pollId).eq('household_id', householdId).eq('method', 'in_person'),
+        );
         return;
       }
       if (!Number.isInteger(option) || option < 0) fail('invalid_input');
@@ -1064,15 +1141,27 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
       if (householdIds && (householdIds.length === 0 || householdIds.length > LIMITS.housesPerTurnMax)) {
         fail('invalid_input');
       }
-      const changes = (await rosterRecords(rosterId, 'changes')).filter((c) => c.on !== on);
-      if (householdIds) changes.push({ on, householdIds: [...householdIds] });
-      await run(db.from('duty_rosters').update({ changes }).eq('id', rosterId).eq('group_id', groupId));
+      await run(
+        db.rpc('set_duty_record', {
+          p_group_id: groupId,
+          p_roster_id: rosterId,
+          p_column: 'changes',
+          p_on: on,
+          p_household_ids: householdIds,
+        }),
+      );
     },
     async setDutyDone(groupId, rosterId, on, householdIds) {
       await allow(groupId, 'duty.manage');
-      const done = (await rosterRecords(rosterId, 'done')).filter((d) => d.on !== on);
-      if (householdIds) done.push({ on, householdIds: [...householdIds] });
-      await run(db.from('duty_rosters').update({ done }).eq('id', rosterId).eq('group_id', groupId));
+      await run(
+        db.rpc('set_duty_record', {
+          p_group_id: groupId,
+          p_roster_id: rosterId,
+          p_column: 'done',
+          p_on: on,
+          p_household_ids: householdIds,
+        }),
+      );
     },
     async deleteRoster(groupId, rosterId) {
       await allow(groupId, 'duty.delete');
@@ -1111,43 +1200,32 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
     async createFamilyEvent(groupId, input, expenseNote) {
       await allow(groupId, 'family.record');
       const { fromFund, ...value } = familyEventSchema.parse(input);
-      let expenseId: string | null = null;
       if (fromFund && value.amount !== null) {
         await allow(groupId, 'expense.record');
-        const expense = expenseSchema.parse({ amount: value.amount, note: expenseNote, spentOn: value.happenedOn });
-        expenseId = await insertExpense(groupId, expense);
+        expenseSchema.parse({ amount: value.amount, note: expenseNote, spentOn: value.happenedOn });
       }
-      const row = (await run(
-        db
-          .from('family_events')
-          .insert({
-            group_id: groupId,
-            kind: value.kind,
-            household_id: value.householdId,
-            house_no: '',
-            happened_on: value.happenedOn,
-            note: value.note,
-            amount: value.amount,
-            expense_id: expenseId,
-            recorded_by: await myId(),
-          })
-          .select('id')
-          .single(),
-      )) as { id: string };
-      return row.id;
+      return (await run(
+        db.rpc('create_family_event_atomic', {
+          p_group_id: groupId,
+          p_kind: value.kind,
+          p_household_id: value.householdId,
+          p_happened_on: value.happenedOn,
+          p_note: value.note,
+          p_amount: value.amount,
+          p_from_fund: fromFund && value.amount !== null,
+          p_expense_note: expenseNote,
+        }),
+      )) as string;
     },
     async deleteFamilyEvent(groupId, eventId) {
       await allow(groupId, 'family.delete');
-      const row = (await run(
-        db.from('family_events').select(FAMILY_EVENT_COLUMNS).eq('id', eventId).eq('group_id', groupId).maybeSingle(),
-      )) as FamilyEventRow | null;
-      if (!row) fail('not_found');
-      const expenseRow = row.expense_id
-        ? ((await run(db.from('expenses').select(EXPENSE_COLUMNS).eq('id', row.expense_id).maybeSingle())) as ExpenseRow | null)
-        : null;
-      await run(db.from('family_events').delete().eq('id', eventId));
-      if (expenseRow) await run(db.from('expenses').delete().eq('id', expenseRow.id));
-      return { event: toFamilyEvent(row), expense: expenseRow ? toExpense(expenseRow, photoUrl) : null };
+      const result = (await run(
+        db.rpc('delete_family_event_atomic', { p_group_id: groupId, p_event_id: eventId }),
+      )) as { event: FamilyEventRow; expense: ExpenseRow | null };
+      return {
+        event: toFamilyEvent(result.event),
+        expense: result.expense ? toExpense(result.expense, photoUrl) : null,
+      };
     },
     async restoreFamilyEvent(groupId, { event, expense }) {
       await allow(groupId, 'family.delete');

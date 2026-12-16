@@ -26,4 +26,5 @@ export const STORAGE_KEYS = {
   language: 'tt.language',
   rememberedHouse: (groupSlug: string) => `tt.house.${groupSlug}`,
   offlineQueue: 'tt.offline-queue',
+  returnTo: 'tt.return-to',
 } as const;

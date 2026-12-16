@@ -2,12 +2,24 @@ import { can } from '../roles';
 import { collectionSchema, groupSchema, householdSchema } from '../schemas';
 
 describe('can', () => {
-  it('lets a helper record but not delete', () => {
+  it('lets a helper record and edit notices/expenses but not delete them', () => {
     expect(can('helper', 'payment.record')).toBe(true);
     expect(can('helper', 'collection.delete')).toBe(false);
     expect(can('helper', 'collection.unlock')).toBe(false);
+    expect(can('helper', 'notice.edit')).toBe(true);
+    expect(can('helper', 'notice.delete')).toBe(false);
+    expect(can('helper', 'expense.edit')).toBe(true);
+    expect(can('helper', 'expense.delete')).toBe(false);
+
+    expect(can('leader', 'notice.edit')).toBe(true);
+    expect(can('leader', 'notice.delete')).toBe(true);
+    expect(can('leader', 'expense.edit')).toBe(true);
+    expect(can('leader', 'expense.delete')).toBe(true);
     expect(can('leader', 'group.delete')).toBe(true);
+
     expect(can(null, 'payment.record')).toBe(false);
+    expect(can(null, 'notice.edit')).toBe(false);
+    expect(can(null, 'expense.edit')).toBe(false);
   });
 });
 

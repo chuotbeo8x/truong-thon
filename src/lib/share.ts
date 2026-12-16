@@ -1,18 +1,35 @@
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 
+import { copyText } from './clipboard';
 import { logger } from './logger';
 
+export type ShareOutcome = 'shared' | 'copied' | 'failed';
+
 /**
- * The one way to send a link out of the app: opens the phone's share list (Zalo, Messenger, SMS...).
- * Returns false when the share list could not open, so the screen can say so.
+ * Sends a link out of the app (native share sheet / Web Share API), automatically falling back
+ * to copying the message + URL to the clipboard on desktop browsers or WebViews without share support.
  */
-export async function shareLink(url: string, text?: string): Promise<boolean> {
+export async function shareLink(url: string, text?: string): Promise<ShareOutcome> {
+  const message = text ? `${text}\n${url}` : url;
+
+  if (Platform.OS === 'web') {
+    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void> }) : null;
+    if (nav?.share) {
+      try {
+        await nav.share({ title: text, text, url });
+        return 'shared';
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return 'shared';
+      }
+    }
+    return (await copyText(message)) ? 'copied' : 'failed';
+  }
+
   try {
-    const message = text ? `${text}\n${url}` : url;
     await Share.share({ message, url });
-    return true;
+    return 'shared';
   } catch (error) {
     logger.warn('share.failed', { error });
-    return false;
+    return (await copyText(message)) ? 'copied' : 'failed';
   }
 }

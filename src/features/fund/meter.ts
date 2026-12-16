@@ -14,7 +14,7 @@ export function meterBillOf(collection: Collection): MeterBill | null {
  */
 export function owingHouseholds<T extends { id: string }>(collection: Collection, households: readonly T[]): T[] {
   if (!collection.meter) return [...households];
-  const ids = meterHouseholdIds(collection.meter);
+  const ids = meterHouseholdIds(collection.meter, new Set(households.map((h) => h.id)));
   return households.filter((h) => ids.has(h.id));
 }
 

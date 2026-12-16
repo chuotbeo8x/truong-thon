@@ -20,7 +20,11 @@
     "shareZalo": "Chia sẻ lên Zalo",
     "signOut": "Đăng xuất",
     "back": "Quay lại",
-    "close": "Đóng"
+    "close": "Đóng",
+    "copy": "Chép",
+    "copied": "Đã chép",
+    "edit": "Sửa",
+    "delete": "Xoá"
   },
   "collection": {
     "newTitle": "Khoản thu mới",
@@ -76,7 +80,13 @@
     "meterHint": "Mỗi nhà nộp theo số dùng, như tiền nước.",
     "recordedBy": "{{name}} ghi lúc {{time}} ngày {{date}}",
     "alreadyBy": "Nhà này đã được {{name}} ghi lúc {{time}} ngày {{date}}, {{amount}}.",
-    "recordedOffline": "Ghi trên máy này lúc {{time}} ngày {{date}}, chưa gửi đi"
+    "recordedOffline": "Ghi trên máy này lúc {{time}} ngày {{date}}, chưa gửi đi",
+    "searchHouse": "Tìm số nhà hoặc tên",
+    "delete": "Xoá khoản thu",
+    "deleteTitle": "Xoá khoản thu này?",
+    "deleteBody": "Các lần ghi nộp trong khoản thu này cũng sẽ mất vĩnh viễn.",
+    "deleteForever": "Xoá vĩnh viễn",
+    "deleted": "Đã xoá khoản thu"
   },
   "notice": {
     "ackCount": "Đã biết: {{acked}}/{{total}} nhà",
@@ -86,6 +96,13 @@
     "write": "Viết thông báo",
     "post": "Đăng",
     "posted": "Đã đăng",
+    "edit": "Sửa thông báo",
+    "saved": "Đã lưu thay đổi",
+    "delete": "Xoá thông báo",
+    "deleteTitle": "Xoá thông báo này?",
+    "deleteBody": "Thông báo và danh sách các nhà đã biết sẽ mất vĩnh viễn.",
+    "deleteForever": "Xoá vĩnh viễn",
+    "deleted": "Đã xoá thông báo",
     "empty": "Tổ chưa có thông báo nào.",
     "postedOn": "Đăng ngày {{date}}",
     "meetingAt": "Họp lúc {{time}}, ngày {{date}}",
@@ -145,6 +162,10 @@
     "anyAmount": "Tuỳ tâm",
     "note": "Nội dung",
     "pickHouseForQr": "Chọn số nhà để có mã QR riêng cho nhà mình. Tổ trưởng nhờ nội dung này biết nhà nào đã nộp.",
+    "noBankAccount": "Tổ chưa cập nhật số tài khoản nhận quỹ.",
+    "copyAccount": "Chép STK",
+    "copyAmount": "Chép số tiền",
+    "copyNote": "Chép nội dung",
     "whoPaid_one": "{{count}} nhà đã nộp",
     "whoPaid_other": "{{count}} nhà đã nộp",
     "editedShort": "Đã sửa",
@@ -246,6 +267,7 @@
     "title": "Trang của tổ",
     "hint": "Gửi link này vào nhóm Zalo của tổ. Các nhà mở là xem được, không cần cài gì.",
     "open": "Xem trang",
+    "copied": "Đã chép link.",
     "failed": "Chưa chia sẻ được. Bạn giữ lâu vào link ở trên để chép nhé."
   },
   "print": {
@@ -312,7 +334,9 @@
     "savedPhotosWaiting_one": "Đã lưu khoản chi. {{count}} ảnh sẽ tự gửi khi có mạng.",
     "savedPhotosWaiting_other": "Đã lưu khoản chi. {{count}} ảnh sẽ tự gửi khi có mạng.",
     "savedPhotosFailed_one": "Đã lưu khoản chi, nhưng chưa thêm được {{count}} ảnh.",
-    "savedPhotosFailed_other": "Đã lưu khoản chi, nhưng chưa thêm được {{count}} ảnh."
+    "savedPhotosFailed_other": "Đã lưu khoản chi, nhưng chưa thêm được {{count}} ảnh.",
+    "edit": "Sửa",
+    "updated": "Đã cập nhật khoản chi"
   },
   "helpers": {
     "title": "Người giúp việc",
@@ -335,7 +359,9 @@
     "someRefused": "Có {{count}} mục không gửi được vì khoản thu đã khoá hoặc đã thay đổi. Bạn xem lại nhé.",
     "keptPayment": "Đã ghi nhà số {{houseNo}}. Có mạng sẽ tự gửi.",
     "notSent": "Chưa gửi",
-    "notSentHint": "Mục này đang chờ mạng. Gửi xong bạn mới sửa hoặc bỏ được."
+    "notSentHint": "Mục này đang chờ mạng. Gửi xong bạn mới sửa hoặc bỏ được.",
+    "retryNow": "Chạm để thử gửi lại",
+    "waitingRetry": "Chưa gửi được {{count}} mục, chạm để thử lại"
   },
   "export": {
     "menu": "Xuất file Excel",
@@ -477,7 +503,11 @@
     "newAnother": "Thêm khoản thu theo chỉ số",
     "sampleName": "Tiền nước",
     "notFound": "Không tìm thấy khoản thu này.",
-    "unitPriceLine": "Giá mỗi {{unit}}: {{price}}"
+    "unitPriceLine": "Giá mỗi {{unit}}: {{price}}",
+    "spikeWarningTitle": "Có chỉ số tăng bất thường",
+    "spikeWarningHint": "Kiểm tra lại các nhà đánh dấu vàng bên dưới trước khi lưu để tránh nhập nhầm số.",
+    "spikeRow": "Dùng {{used}} {{unit}} — tăng đột biến, cần kiểm tra lại",
+    "zeroDue": "Dùng 0 {{unit}} · 0 đ (không tính tiền)"
   },
   "poll": {
     "title": "Lấy ý kiến",
@@ -661,5 +691,9 @@
     "done": "{{name}} đã xác nhận báo các nhà ngày {{date}}.",
     "doneShort": "Đã báo các nhà ngày {{date}}",
     "notYet": "Chưa xác nhận đã báo các nhà"
+  },
+  "errorBoundary": {
+    "title": "Có lỗi hiển thị",
+    "body": "Ứng dụng gặp sự cố nhỏ. Bạn bấm thử lại để tải lại màn hình nhé."
   }
 }

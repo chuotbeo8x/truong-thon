@@ -71,7 +71,8 @@ function PasteHouseholds() {
     importRows.mutate(items, {
       onSuccess: (added) => {
         toast(t('paste.done', { count: added }));
-        router.back();
+        if (router.canGoBack()) router.back();
+        else router.replace({ pathname: '/g/[groupId]/households', params: { groupId } });
       },
     });
   };

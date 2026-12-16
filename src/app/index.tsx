@@ -1,20 +1,43 @@
-import { Redirect, router } from 'expo-router';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button, Card, HousePlate, ListSkeleton, Screen, Text } from '@/components/ui';
 import { DEMO_SLUG, data } from '@/data';
+import { clearReturnTo, peekReturnToSync, readReturnTo } from '@/features/session/return-to';
 import { useCurrentUser, useSignIn } from '@/features/session/session';
+import { useErrorText } from '@/hooks/use-error-text';
+import { toAppError } from '@/lib/errors';
 
 /** A few plates in a row, like the start of a street: the picture this app is about. */
 const STREET = ['1', '3', '5', '7'];
 
 export default function StartScreen() {
   const { t } = useTranslation();
+  const errorText = useErrorText();
   const me = useCurrentUser();
   const signIn = useSignIn();
+  const [returnTo, setReturnTo] = useState<string | null | undefined>(() => peekReturnToSync() ?? undefined);
+  const redirected = useRef(false);
 
-  if (me.data) return <Redirect href="/groups" />;
+  useEffect(() => {
+    let active = true;
+    void readReturnTo().then((path) => {
+      if (active) setReturnTo(path);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!me.data || returnTo === undefined || redirected.current) return;
+    redirected.current = true;
+    const target = returnTo ?? '/groups';
+    void clearReturnTo();
+    router.replace(target as never);
+  }, [me.data, returnTo]);
 
   return (
     <Screen
@@ -36,15 +59,22 @@ export default function StartScreen() {
       }
     >
       <Text className="text-text-muted">{t('start.lead')}</Text>
-      {me.isPending ? (
+      {me.isPending || me.data ? (
         <ListSkeleton rows={1} />
       ) : (
-        <Button
-          size="lg"
-          label={t('start.signInGoogle')}
-          loading={signIn.isPending}
-          onPress={() => signIn.mutate(undefined, { onSuccess: () => router.replace('/groups') })}
-        />
+        <>
+          <Button
+            size="lg"
+            label={t('start.signInGoogle')}
+            loading={signIn.isPending}
+            onPress={() => signIn.mutate()}
+          />
+          {signIn.error ? (
+            <Text tone="danger" role="alert">
+              {errorText(toAppError(signIn.error).key)}
+            </Text>
+          ) : null}
+        </>
       )}
       {data.kind === 'demo' ? (
         <Card>

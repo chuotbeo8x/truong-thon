@@ -1,5 +1,5 @@
 import type { PaymentInput } from '@/core';
-import { toAppError } from '@/lib/errors';
+import { isPermanentOutboxError } from '@/lib/errors';
 
 import type { CollectionDetail, NoticeDetail } from './types';
 
@@ -43,11 +43,19 @@ export type OutboxItem =
       at: string;
     };
 
-/** True when `b` is a newer change to the same thing as `a`, so it replaces `a`. Photos are never replaced. */
+/**
+ * True when `b` supersedes `a` for the same household target (including payment vs exempt conflicts).
+ * Photos are never replaced.
+ */
 function sameTarget(a: OutboxItem, b: OutboxItem): boolean {
   if (a.kind === 'photo' || b.kind === 'photo') return a.clientId === b.clientId;
-  if (a.kind !== b.kind || a.householdId !== b.householdId) return false;
-  return ('collectionId' in a ? a.collectionId : a.noticeId) === ('collectionId' in b ? b.collectionId : b.noticeId);
+  if ((a.kind === 'payment' || a.kind === 'exempt') && (b.kind === 'payment' || b.kind === 'exempt')) {
+    return a.collectionId === b.collectionId && a.householdId === b.householdId;
+  }
+  if (a.kind === 'told' && b.kind === 'told') {
+    return a.noticeId === b.noticeId && a.householdId === b.householdId;
+  }
+  return false;
 }
 
 export type OutboxStore = {
@@ -95,10 +103,13 @@ export function createOutbox(store: OutboxStore) {
       // A newer change to the same household replaces an older one that hasn't gone yet.
       await save([...items.filter((x) => !sameTarget(x, item)), item]);
     },
+    async clear(): Promise<void> {
+      await this.load();
+      await save([]);
+    },
     /**
-     * Sends waiting changes in order. Stops at the first one that fails for lack of network and
-     * keeps it and the rest; a change the group refuses (the collection was locked meanwhile, say)
-     * is dropped and counted in `refused`.
+     * Sends waiting changes in order. Stops on transient errors (network, expired session, 502/503,
+     * unknown) so nothing is lost; drops an item only when the group definitively rejected it.
      */
     flush(send: (item: OutboxItem) => Promise<void>): Promise<FlushResult> {
       flushing ??= (async () => {
@@ -111,7 +122,7 @@ export function createOutbox(store: OutboxStore) {
             await send(first);
             sent += 1;
           } catch (error) {
-            if (toAppError(error).key === 'network') break;
+            if (!isPermanentOutboxError(error)) break;
             refused += 1;
           }
           await save(items.filter((x) => x !== first));
@@ -151,7 +162,10 @@ export function withPendingCollection(detail: CollectionDetail, pending: OutboxI
       exemptIds = exemptIds.filter((id) => id !== item.householdId);
     } else if (item.kind === 'exempt' && item.collectionId === detail.collection.id) {
       exemptIds = exemptIds.filter((id) => id !== item.householdId);
-      if (item.exempt) exemptIds = [...exemptIds, item.householdId];
+      if (item.exempt) {
+        exemptIds = [...exemptIds, item.householdId];
+        payments = payments.filter((p) => !(p.pending && p.householdId === item.householdId));
+      }
     }
   }
   return payments === detail.payments && exemptIds === detail.exemptIds ? detail : { ...detail, payments, exemptIds };

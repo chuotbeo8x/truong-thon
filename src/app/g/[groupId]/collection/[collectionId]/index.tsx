@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { CheckCheck, Gauge, Lock } from '@/components/ui/icons';
+import { CheckCheck, Gauge, Lock, Search } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -10,6 +10,7 @@ import {
   ChoiceGroup,
   EmptyState,
   Icon,
+  Input,
   ListGroup,
   ListItem,
   Progress,
@@ -21,13 +22,22 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
-import { can, householdStatuses, meterDueFor, type MeterBill } from '@/core';
+import {
+  can,
+  houseNumberKey,
+  householdStatuses,
+  meterDueFor,
+  meterReadHouseholdIds,
+  removeVietnameseMarks,
+  type MeterBill,
+} from '@/core';
 import type { CollectionDetail, HouseholdRow, Payment } from '@/data';
 import { useCollectionLine } from '@/features/fund/collection-line';
 import { cumulativeSurplus, meterBillOf, owingHouseholds } from '@/features/fund/meter';
 import {
   useCollection,
   useCollections,
+  useDeleteCollection,
   useLockCollection,
   useRecordPayment,
   useRemovePayment,
@@ -72,15 +82,26 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
   const dueOf = (householdId: string) => (bill ? meterDueFor(bill, householdId) : null);
   const lock = useLockCollection(groupId, collection.id);
   const remove = useRemovePayment(groupId, collection.id);
+  const removeCollection = useDeleteCollection(groupId);
   const record = useRecordPayment(groupId, collection.id);
   const exempt = useSetExempt(groupId, collection.id);
   const [filter, setFilter] = useState<Filter>('unpaid');
+  const [search, setSearch] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [paying, setPaying] = useState<HouseholdRow | null>(null);
   const [viewing, setViewing] = useState<{ household: HouseholdRow | null; payment: Payment } | null>(null);
   const [editing, setEditing] = useState<{ household: HouseholdRow | null; payment: Payment } | null>(null);
   const role = group.data?.role ?? null;
   const locked = !!collection.lockedAt;
   const mayRecord = can(role, 'payment.record') && !locked;
+
+  const readCount = useMemo(
+    () =>
+      collection.meter
+        ? meterReadHouseholdIds(collection.meter, new Set(households.map((h) => h.id))).size
+        : households.length,
+    [collection.meter, households],
+  );
 
   const status = useMemo(() => {
     const byId = new Map(households.map((h) => [h.id, h]));
@@ -97,6 +118,20 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
       left: payments.filter((p) => !p.householdId),
     };
   }, [households, owing, payments, exemptIds]);
+
+  const shown = useMemo(() => {
+    const needle = removeVietnameseMarks(search.trim()).toLowerCase();
+    if (!needle) return status;
+    const key = houseNumberKey(needle);
+    const matches = (houseNo: string, name?: string | null) =>
+      houseNumberKey(houseNo).includes(key) || (!!name && removeVietnameseMarks(name).toLowerCase().includes(needle));
+    return {
+      unpaid: status.unpaid.filter((h) => matches(h.houseNo, h.name)),
+      paid: status.paid.filter(({ household }) => matches(household.houseNo, household.name)),
+      exempt: status.exempt.filter((h) => matches(h.houseNo, h.name)),
+      left: status.left.filter((p) => matches(p.houseNo)),
+    };
+  }, [status, search]);
 
   const collected = payments.reduce((sum, p) => sum + p.amount, 0);
   const due = owing.length - status.exempt.length;
@@ -149,7 +184,7 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           bill={bill}
           unit={collection.meter.unit}
           surplusTotal={cumulativeSurplus(collection, collections.data ?? [collection])}
-          notRead={households.length - owing.length}
+          notRead={households.length - readCount}
           onRead={
             can(role, 'meter.read') && !locked
               ? () =>
@@ -173,12 +208,30 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
             { value: 'exempt', label: t('collection.exemptTab', { count: status.exempt.length }) },
           ]}
         />
+        <View className="relative justify-center">
+          <Input
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t('collection.searchHouse')}
+            accessibilityLabel={t('collection.searchHouse')}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            className="rounded-xl pl-10 shadow-card"
+          />
+          <View pointerEvents="none" className="absolute left-3">
+            <Icon as={Search} size={18} tone="muted" />
+          </View>
+        </View>
         {filter === 'unpaid' ? (
-          status.unpaid.length === 0 ? (
-            <EmptyState icon={CheckCheck} kind="income" message={t('collection.allPaid')} />
+          shown.unpaid.length === 0 ? (
+            search.trim() ? (
+              <EmptyState message={t('household.noMatch')} />
+            ) : (
+              <EmptyState icon={CheckCheck} kind="income" message={t('collection.allPaid')} />
+            )
           ) : (
             <Rows>
-              {status.unpaid.map((h) => (
+              {shown.unpaid.map((h) => (
                 <ListItem
                   key={h.id}
                   house={h.houseNo}
@@ -191,12 +244,12 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           )
         ) : null}
         {filter === 'paid' ? (
-          status.paid.length + status.left.length === 0 ? (
-            <EmptyState message={t('collection.nonePaid')} />
+          shown.paid.length + shown.left.length === 0 ? (
+            <EmptyState message={search.trim() ? t('household.noMatch') : t('collection.nonePaid')} />
           ) : (
             <Rows>
               {[
-                ...status.paid.map(({ household, payment }) => (
+                ...shown.paid.map(({ household, payment }) => (
                   <ListItem
                     key={payment.id}
                     house={household.houseNo}
@@ -213,7 +266,7 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
                     onPress={() => setViewing({ household, payment })}
                   />
                 )),
-                ...status.left.map((payment) => (
+                ...shown.left.map((payment) => (
                   <ListItem
                     key={payment.id}
                     house={payment.houseNo}
@@ -227,11 +280,11 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           )
         ) : null}
         {filter === 'exempt' ? (
-          status.exempt.length === 0 ? (
-            <EmptyState message={t('collection.noneExempt')} />
+          shown.exempt.length === 0 ? (
+            <EmptyState message={search.trim() ? t('household.noMatch') : t('collection.noneExempt')} />
           ) : (
             <Rows>
-              {status.exempt.map((h) => (
+              {shown.exempt.map((h) => (
                 <ListItem
                   key={h.id}
                   house={h.houseNo}
@@ -275,6 +328,9 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
             loading={lock.isPending}
             onPress={toggleLock}
           />
+        ) : null}
+        {can(role, 'collection.delete') && !locked ? (
+          <Button variant="ghost" label={t('collection.delete')} onPress={() => setConfirmDelete(true)} />
         ) : null}
       </View>
 
@@ -344,6 +400,32 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
             ) : null}
           </>
         ) : null}
+      </Sheet>
+      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('collection.deleteTitle')}>
+        <Text variant="muted">{t('collection.deleteBody')}</Text>
+        <View className="flex-row gap-2">
+          <Button
+            className="flex-1"
+            variant="secondary"
+            label={t('actions.cancel')}
+            onPress={() => setConfirmDelete(false)}
+          />
+          <Button
+            className="flex-1"
+            variant="destructive"
+            label={t('collection.deleteForever')}
+            loading={removeCollection.isPending}
+            onPress={() =>
+              removeCollection.mutate(collection.id, {
+                onSuccess: () => {
+                  setConfirmDelete(false);
+                  toast(t('collection.deleted'));
+                  router.replace({ pathname: '/g/[groupId]/fund', params: { groupId } });
+                },
+              })
+            }
+          />
+        </View>
       </Sheet>
     </>
   );

@@ -32,6 +32,10 @@ export function useCreateCollection(groupId: string) {
   return useGroupMutation(groupId, (input: CollectionInput) => data.createCollection(groupId, input));
 }
 
+export function useDeleteCollection(groupId: string) {
+  return useGroupMutation(groupId, (collectionId: string) => data.deleteCollection(groupId, collectionId));
+}
+
 export function useMeterTemplates(groupId: string) {
   return useQuery({ queryKey: keys.meterTemplates(groupId), queryFn: () => data.listMeterTemplates(groupId) });
 }
@@ -130,6 +134,12 @@ export async function createExpenseWithPhotos(groupId: string, input: ExpenseInp
 export function useCreateExpense(groupId: string) {
   return useGroupMutation(groupId, ({ input, photos }: { input: ExpenseInput; photos: string[] }) =>
     createExpenseWithPhotos(groupId, input, photos),
+  );
+}
+
+export function useEditExpense(groupId: string) {
+  return useGroupMutation(groupId, ({ expenseId, input }: { expenseId: string; input: ExpenseInput }) =>
+    data.editExpense(groupId, expenseId, input),
   );
 }
 

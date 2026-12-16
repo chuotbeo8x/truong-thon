@@ -88,17 +88,61 @@ export function computeMeterBill({ charges, billAmount, otherBills, readings }: 
 }
 
 /**
- * Households that owe something in a meter collection: those with both readings.
+ * Households that already have both old and new meter readings (curr >= prev).
  * Pass the ids of households still in the group to leave out those that left.
  */
-export function meterHouseholdIds(
+export function meterReadHouseholdIds(
   input: { readings: readonly MeterReadingRow[] },
   current?: ReadonlySet<string>,
 ): Set<string> {
   const ids = new Set<string>();
-  for (const r of input.readings)
+  for (const r of input.readings) {
     if (r.householdId && meterUnits(r) !== null && (!current || current.has(r.householdId))) ids.add(r.householdId);
+  }
   return ids;
+}
+
+/**
+ * Households that owe something in a meter collection: those with both readings,
+ * excluding 0-unit houses when no per-house charge applies (since 0 đ cannot be recorded).
+ */
+export function meterHouseholdIds(
+  input: { readings: readonly MeterReadingRow[]; charges?: readonly MeterCharge[] },
+  current?: ReadonlySet<string>,
+): Set<string> {
+  const hasPerHouse = input.charges?.some((c) => c.basis === 'perHouse') ?? false;
+  const ids = new Set<string>();
+  for (const r of input.readings) {
+    if (!r.householdId || (current && !current.has(r.householdId))) continue;
+    const units = meterUnits(r);
+    if (units === null) continue;
+    if (input.charges && units === 0 && !hasPerHouse) continue;
+    ids.add(r.householdId);
+  }
+  return ids;
+}
+
+/**
+ * Flags readings whose consumption looks abnormally high compared to the sheet's typical house
+ * (e.g. an extra digit typed by mistake). Keyed by householdId (or houseNo when unlinked).
+ */
+export function findAnomalousReadings(readings: readonly MeterReadingRow[]): Set<string> {
+  const positive: { key: string; units: number }[] = [];
+  for (const r of readings) {
+    const units = meterUnits(r);
+    if (units === null || units <= 0) continue;
+    const key = r.householdId || r.houseNo;
+    if (key) positive.push({ key, units });
+  }
+  const flagged = new Set<string>();
+  const sorted = positive.map((p) => p.units).sort((a, b) => a - b);
+  const median = sorted.length >= 3 ? sorted[Math.floor(sorted.length / 2)]! : null;
+  for (const { key, units } of positive) {
+    if (units >= 500 || (median !== null && units >= 10 && units > Math.max(median * 4, 50))) {
+      flagged.add(key);
+    }
+  }
+  return flagged;
 }
 
 /** What one house owes in this collection, or null when it has no reading yet. */

@@ -176,7 +176,7 @@ function Houses({
                 house={h.houseNo}
                 title={h.name || t('household.houseNo', { houseNo: h.houseNo })}
                 subtitle={`${detail.poll.options[vote.option] ?? ''} · ${vote.inPerson ? t('poll.viaInPerson') : t('poll.viaSelf', { time: formatTime(vote.at), date: formatDate(vote.at) })}`}
-                onPress={mayChange ? () => setRecording(h) : undefined}
+                onPress={mayChange && vote.inPerson ? () => setRecording(h) : undefined}
               />
             </View>
           ))}

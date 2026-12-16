@@ -25,7 +25,7 @@
       "name": "Trưởng Thôn",
       "shortName": "Trưởng Thôn",
       "lang": "vi",
-      "themeColor": "#4f46e5",
+      "themeColor": "#1E4E9E",
       "backgroundColor": "#ffffff"
     },
     "plugins": [
@@ -38,7 +38,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#1E4E9E",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

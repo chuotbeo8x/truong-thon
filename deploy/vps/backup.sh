@@ -10,12 +10,22 @@ SUPABASE_DIR="$1"
 BACKUP_DIR="$2"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 DB_CONTAINER="${DB_CONTAINER:-supabase-db}"
+DB_USER="${DB_USER:-postgres}"
 stamp=$(date +%Y%m%d-%H%M)
 
 mkdir -p "$BACKUP_DIR"
-docker exec "$DB_CONTAINER" pg_dump -h localhost -U supabase_admin -d postgres -Fc \
-  > "$BACKUP_DIR/db-$stamp.dump"
-tar -czf "$BACKUP_DIR/storage-$stamp.tar.gz" -C "$SUPABASE_DIR/volumes" storage
+DB_TMP="$BACKUP_DIR/db-$stamp.dump.tmp"
+STORAGE_TMP="$BACKUP_DIR/storage-$stamp.tar.gz.tmp"
+cleanup() {
+  rm -f "$DB_TMP" "$STORAGE_TMP"
+}
+trap cleanup EXIT
+
+docker exec "$DB_CONTAINER" pg_dump -h localhost -U "$DB_USER" -d postgres -Fc > "$DB_TMP"
+tar -czf "$STORAGE_TMP" -C "$SUPABASE_DIR/volumes" storage
+
+mv "$DB_TMP" "$BACKUP_DIR/db-$stamp.dump"
+mv "$STORAGE_TMP" "$BACKUP_DIR/storage-$stamp.tar.gz"
 
 find "$BACKUP_DIR" -name 'db-*.dump' -mtime +"$KEEP_DAYS" -delete
 find "$BACKUP_DIR" -name 'storage-*.tar.gz' -mtime +"$KEEP_DAYS" -delete

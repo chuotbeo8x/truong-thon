@@ -1,6 +1,7 @@
 {
   "network": "Chưa kết nối được. Thử lại sau ít phút.",
   "notSignedIn": "Bạn cần đăng nhập lại.",
+  "signInCancelled": "Bạn đã huỷ đăng nhập.",
   "leaderOnly": "Chỉ tổ trưởng làm được việc này.",
   "collectionLocked": "Khoản thu này đã khoá. Tổ trưởng mở lại thì mới ghi được.",
   "limitHouseholds": "Mỗi tổ có tối đa 2.000 hộ.",

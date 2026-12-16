@@ -65,3 +65,55 @@ describe('receipt photos sent after the expense (sample data)', () => {
     await expect(data.addExpensePhoto('g1', id, 'data:image/jpeg;base64,BBBB', 'x2')).rejects.toThrow('not_found');
   });
 });
+
+describe('notice, expense, and collection edits and deletes (sample data)', () => {
+  it('updates a notice with edit count and deletes it', async () => {
+    const data = createDemoSource();
+    await data.signIn();
+    const nId = await data.createNotice('g1', { title: 'Họp tổ', body: 'Nội dung', meetingAt: null, needsAck: true });
+    await data.updateNotice('g1', nId, {
+      title: 'Họp tổ cuối năm',
+      body: 'Nội dung mới',
+      meetingAt: '2026-12-20T19:30:00+07:00',
+      needsAck: false,
+    });
+    const updated = await data.getNotice('g1', nId);
+    expect(updated.notice).toMatchObject({
+      title: 'Họp tổ cuối năm',
+      body: 'Nội dung mới',
+      needsAck: false,
+      editCount: 1,
+    });
+    expect(typeof updated.notice.editedAt).toBe('string');
+
+    await data.deleteNotice('g1', nId);
+    await expect(data.getNotice('g1', nId)).rejects.toThrow('not_found');
+  });
+
+  it('edits an existing expense', async () => {
+    const data = createDemoSource();
+    await data.signIn();
+    const eId = await data.createExpense('g1', { amount: 50_000, note: 'Chổi', spentOn: '2026-12-12' });
+    await data.editExpense('g1', eId, { amount: 75_000, note: 'Chổi và hốt rác', spentOn: '2026-12-13' });
+    const saved = (await data.listExpenses('g1')).find((e) => e.id === eId);
+    expect(saved).toMatchObject({ amount: 75_000, note: 'Chổi và hốt rác', spentOn: '2026-12-13' });
+  });
+
+  it('refuses deleting a locked collection and deletes an unlocked collection', async () => {
+    const data = createDemoSource();
+    await data.signIn();
+    const cId = await data.createCollection('g1', {
+      name: 'Quỹ thử',
+      kind: 'voluntary',
+      fixedAmount: null,
+      dueOn: null,
+      showAmounts: true,
+    });
+    await data.setCollectionLocked('g1', cId, true);
+    await expect(data.deleteCollection('g1', cId)).rejects.toThrow('collection_locked');
+
+    await data.setCollectionLocked('g1', cId, false);
+    await data.deleteCollection('g1', cId);
+    expect((await data.listCollections('g1')).some((c) => c.id === cId)).toBe(false);
+  });
+});

@@ -4,7 +4,7 @@ import { Button, useToast, type ButtonProps } from '@/components/ui';
 import { Send } from '@/components/ui/icons';
 import { shareLink } from '@/lib/share';
 
-/** "Chia sẻ lên Zalo": sends a page's link, with a line saying what it is, through the phone's share list. */
+/** "Chia sẻ lên Zalo": sends a page's link, with a line saying what it is, or copies it when sharing isn't available. */
 export function ShareButton({
   url,
   text,
@@ -15,7 +15,9 @@ export function ShareButton({
   const { t } = useTranslation();
   const toast = useToast();
   const share = async () => {
-    if (!(await shareLink(url, text))) toast(t('share.failed'));
+    const result = await shareLink(url, text);
+    if (result === 'copied') toast(t('share.copied'));
+    else if (result === 'failed') toast(t('share.failed'));
   };
   return (
     <Button

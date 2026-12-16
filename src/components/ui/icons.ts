@@ -16,6 +16,7 @@ export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right
 export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
 export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-list';
 export { default as CloudUpload } from 'lucide-react-native/icons/cloud-upload';
+export { default as Copy } from 'lucide-react-native/icons/copy';
 export { default as Crown } from 'lucide-react-native/icons/crown';
 export { default as FileSpreadsheet } from 'lucide-react-native/icons/file-spreadsheet';
 export { default as Flower2 } from 'lucide-react-native/icons/flower-2';

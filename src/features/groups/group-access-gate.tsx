@@ -12,27 +12,15 @@ import { useGroup } from './groups';
 import { useGroupId } from './use-group-id';
 
 /**
- * Every group screen sits under this. A helper the leader took off sees why they can't get in,
- * instead of "group not found" on each screen. Anything else is left to the screens.
- * The screens stay mounted underneath, so the router keeps the address it was given.
+ * Every group screen sits under this. A helper the leader took off sees why they can't get in
+ * without mounting nested group queries underneath that would fire and fail.
  */
 export function GroupAccessGate({ children }: { children: ReactNode }) {
   const errorText = useErrorText();
   const group = useGroup(useGroupId());
   const key = group.error ? toAppError(group.error).key : undefined;
-  const removed = key === 'removedFromGroup';
-  return (
-    <View className="flex-1">
-      <View className="flex-1" aria-hidden={removed} importantForAccessibility={removed ? 'no-hide-descendants' : 'auto'}>
-        {children}
-      </View>
-      {removed ? (
-        <View className="absolute inset-0 bg-background">
-          <Removed message={errorText(key)} />
-        </View>
-      ) : null}
-    </View>
-  );
+  if (key === 'removedFromGroup') return <Removed message={errorText(key)} />;
+  return <>{children}</>;
 }
 
 function Removed({ message }: { message?: string }) {

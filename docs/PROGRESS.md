@@ -2,16 +2,15 @@
 
 ## Đang dở
 
-- Chưa cài máy chủ trên VPS và chưa cấu hình đăng nhập Google: người dùng chạy theo `deploy/vps/README.md`.
-- Màn hình đang chạy trên dữ liệu mẫu (`IS_DEMO = true` trong `src/data/index.ts`).
+- Mọi sửa đổi rà soát bảo mật, nghiệp vụ, UI/UX và cấu hình build GitHub Pages đang nằm trên nhánh `feat/rebuild-v1` (chưa đẩy/merge lên `main`).
+- Cần chạy migration mới `supabase/migrations/20261215000000_harden_rls_and_rpcs.sql` trên dự án Supabase thật / VPS và cấu hình biến môi trường (`EXPO_PUBLIC_*`) nếu triển khai bản nối server lên GitHub Pages.
 
 ## Việc tiếp theo
 
-1. Cài Supabase trên VPS theo `deploy/vps/README.md`, chạy migration, bật đăng nhập Google.
-2. Viết nguồn dữ liệu Supabase theo `DataSource` (`src/data/source.ts`), bật đăng nhập Google thật, tắt `IS_DEMO`.
-3. Khi viết nguồn dữ liệu thật: `addExpensePhoto` tải ảnh lên bucket `receipts` theo đường dẫn `<tổ>/<khoản chi>/<clientId>.jpg` (gửi lại không thêm ảnh thứ hai); `recordedBy` của lần nộp lấy `display_name` qua `recorded_by`; trang tổ hỏi `group_status` khi không đọc được tổ. Bảng `expenses` đang bắt buộc `collection_id` mà app không có, cần sửa một bên (khoản chi của sổ hiếu hỉ cũng vướng chỗ này).
-4. Màn kitchen-sink cho bộ component.
-5. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành.
+1. Đẩy/merge nhánh `feat/rebuild-v1` khi sẵn sàng thay thế site GitHub Pages hiện tại.
+2. Chạy `20261215000000_harden_rls_and_rpcs.sql` trên Supabase/VPS và cài Supabase trên VPS theo `deploy/vps/README.md` nếu dùng VPS riêng.
+3. Màn kitchen-sink cho bộ component.
+4. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành.
 
 ## Đã xong
 
@@ -31,3 +30,4 @@
 - 12/12/2026: Dữ liệu của các nhà, đặc tả `docs/features/du-lieu-cac-nha.md`: trang báo các nhà tổ lưu gì, ai xem, để làm gì, giữ bao lâu, cách xin xoá (mở từ trang của tổ, ô đồng ý lần đầu và Cài đặt tổ, gửi được qua Zalo); tổ trưởng tick xác nhận đã báo các nhà trước khi thêm nhà đầu tiên, lưu ai và lúc nào; sổ hiếu hỉ nhắc không ghi lý do mất hay bệnh tật. Đã đẩy lên nhánh feat/rebuild-v1.
 - 12/12/2026: Ba tình huống còn thiếu trong đặc tả: hai người cùng ghi một nhà thì người sau thấy ai ghi, lúc nào, bao nhiêu và bấm sửa được (mỗi lần nộp lưu ai ghi, lúc nào); người giúp bị bỏ mở lại tổ thấy "Bạn không còn trong tổ này" (bảng `former_members`, hàm `group_status`); ảnh hoá đơn gửi sau khoản chi, mất mạng thì khoản chi vẫn lưu và ảnh chờ trên máy, có mạng tự gửi. Đã đẩy lên nhánh feat/rebuild-v1.
 - 13/12/2026: Nối app với dự án Supabase thật (`src/data/supabase/`): app dùng dự án trong `.env.local`, không có thì dùng tổ mẫu; bản dùng thử build với `EXPO_PUBLIC_DATA=demo`. Đăng nhập Google (web chuyển trang, điện thoại mở trình duyệt), ảnh biên lai vào kho `receipts`. Migration `20261213000000_fit_app.sql` cho bảng khớp app: khoản chi thuộc quỹ chung, người giúp bỏ được khoản thu ghi nhầm và dấu "đã báo trực tiếp", hoàn tác xoá nhà nối lại các khoản cũ, đưa người giúp trở lại, danh sách tổ đã xoá. Kiểm tra database `supabase/tests/rls2-app-fit.test.sql`. Migration này đã chạy trên dự án thật ngày 13/12. Chưa đẩy lên GitHub.
+- 15/12/2026: Rà soát bảo mật, nghiệp vụ & cấu hình GitHub Pages trên nhánh `feat/rebuild-v1`: thêm migration `20261215000000_harden_rls_and_rpcs.sql` + `supabase/tests/rls3-hardening.test.sql` + sửa OAuth/backup trong `deploy/vps/`; giữ `returnTo` khi đăng nhập/OAuth, siết outbox với `isPermanentOutboxError` và retry backoff, thêm `expo-clipboard` + nút chép STK/số tiền/nội dung ở trang công khai; hoàn thiện sửa/xoá thông báo, sửa khoản chi, xoá khoản thu, tìm kiếm hộ, cảnh báo chỉ số bất thường & đếm hộ chưa ghi chuẩn; thêm `app.config.js` + `.github/workflows/deploy-pages.yml` hỗ trợ build web dưới subpath `EXPO_BASE_URL=/truong-thon`.

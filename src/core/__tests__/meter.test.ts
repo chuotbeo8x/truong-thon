@@ -1,4 +1,11 @@
-import { computeMeterBill, meterUnitPrice, type MeterCharge } from '../meter';
+import {
+  computeMeterBill,
+  findAnomalousReadings,
+  meterHouseholdIds,
+  meterReadHouseholdIds,
+  meterUnitPrice,
+  type MeterCharge,
+} from '../meter';
 
 /** The TNXK group's water sheet for November 2026: house, old reading, new reading, total on the sheet. */
 const NOVEMBER: [string, number, number, number][] = [
@@ -65,5 +72,41 @@ describe('meter collections', () => {
     expect(bill.dues.map((d) => d.houseNo)).toEqual(['1']);
     expect(bill.dues[0]).toMatchObject({ units: 3, main: 0, charges: [3_000, 5_000, 3_000], total: 11_000 });
     expect(bill.surplus).toBeNull();
+  });
+
+  it('distinguishes read houses from owing houses when usage is 0 and no perHouse charge exists', () => {
+    const sample = [
+      { householdId: 'h0', houseNo: '1', prev: 10, curr: 10 },
+      { householdId: 'h1', houseNo: '2', prev: 5, curr: 9 },
+      { householdId: 'hNull', houseNo: '3', prev: 2, curr: null },
+      { householdId: 'hLeft', houseNo: '4', prev: 1, curr: 3 },
+    ];
+    const current = new Set(['h0', 'h1', 'hNull']);
+    const perUnitOnly: MeterCharge[] = [{ name: 'Bơm', amount: 1_000, basis: 'perUnit', fee: false }];
+
+    expect([...meterReadHouseholdIds({ readings: sample }, current)]).toEqual(['h0', 'h1']);
+    expect([...meterHouseholdIds({ readings: sample, charges: perUnitOnly }, current)]).toEqual(['h1']);
+    expect([...meterHouseholdIds({ readings: sample, charges: CHARGES }, current)]).toEqual(['h0', 'h1']);
+  });
+
+  it('flags abnormal usage spikes and leaves normal variation alone', () => {
+    const spiked = findAnomalousReadings([
+      { householdId: 'h1', houseNo: '1', prev: 10, curr: 15 },
+      { householdId: 'h2', houseNo: '2', prev: 20, curr: 27 },
+      { householdId: 'h3', houseNo: '3', prev: 30, curr: 36 },
+      { householdId: 'hSpike', houseNo: '4', prev: 40, curr: 160 },
+    ]);
+    expect([...spiked]).toEqual(['hSpike']);
+
+    const huge = findAnomalousReadings([{ householdId: 'hBig', houseNo: '5', prev: 0, curr: 500 }]);
+    expect([...huge]).toEqual(['hBig']);
+
+    const normal = findAnomalousReadings([
+      { householdId: 'a', houseNo: '1', prev: 0, curr: 10 },
+      { householdId: 'b', houseNo: '2', prev: 0, curr: 15 },
+      { householdId: 'c', houseNo: '3', prev: 0, curr: 18 },
+      { householdId: 'd', houseNo: '4', prev: 0, curr: 25 },
+    ]);
+    expect(normal.size).toBe(0);
   });
 });

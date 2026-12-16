@@ -2,13 +2,15 @@ import { ArrowLeft } from '@/components/ui/icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cn } from '@/lib/cn';
 
 import { IconButton } from './button';
 import { Text } from './text';
+
+const printHidden = { dataSet: { printHidden: true } } as unknown as ViewProps;
 
 export type ScreenProps = {
   title?: string;
@@ -57,7 +59,7 @@ export function Screen({
   const tone = brand ? 'onBrand' : 'text';
   const titleRow =
     title || back || right ? (
-      <View className="w-full max-w-screen flex-row items-center gap-2 self-center px-2 py-2">
+      <View {...(brand ? {} : printHidden)} className="w-full max-w-screen flex-row items-center gap-2 self-center px-2 py-2">
         {back ? (
           <IconButton icon={ArrowLeft} label={t('actions.back')} tone={tone} onPress={goBack} />
         ) : (
@@ -120,6 +122,7 @@ export function Screen({
       )}
       {footer ? (
         <View
+          {...printHidden}
           className="w-full border-t border-border/70 bg-surface shadow-card"
           style={{ paddingBottom: inTabs ? 8 : insets.bottom + 8 }}
         >

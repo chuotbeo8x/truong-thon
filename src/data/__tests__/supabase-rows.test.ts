@@ -74,6 +74,23 @@ describe('public page from the server', () => {
   it('returns null for a collection that is not there', () => {
     expect(publicCollection(page(), 'nope')).toBeNull();
   });
+
+  it('keeps departed and current households sharing houseNo separate', () => {
+    const json = page();
+    json.collections[0]!.contributions.push({ householdId: null, houseNo: '10', amount: 100000, editCount: 0 });
+    expect(publicCollection(json, 'c1')?.contributions).toEqual([
+      { houseNo: '2', amount: 200000, edited: true },
+      { houseNo: '10', amount: 150000, edited: false },
+      { houseNo: '10', amount: 100000, edited: false },
+    ]);
+  });
+
+  it('works cleanly when PublicGroupJson omits internal id', () => {
+    const json = page();
+    delete json.id;
+    expect(publicCollection(json, 'c1')?.id).toBe('c1');
+    expect(toPublicPage('tnxk', json, (path) => path).group.slug).toBe('tnxk');
+  });
 });
 
 describe('payment edits from the money trail', () => {

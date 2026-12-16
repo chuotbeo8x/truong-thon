@@ -16,6 +16,7 @@ import {
   Screen,
   Section,
   Separator,
+  Sheet,
   Text,
   useToast,
 } from '@/components/ui';
@@ -25,7 +26,7 @@ import { useGroup } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useHouseholds } from '@/features/households/households';
 import { MeetingLine } from '@/features/notices/notice-card';
-import { useNotice, useToldInPerson } from '@/features/notices/notices';
+import { useDeleteNotice, useNotice, useToldInPerson } from '@/features/notices/notices';
 import { ShareButton } from '@/features/share/share-button';
 import { noticePageUrl } from '@/lib/links';
 import { formatDate, formatTime } from '@/lib/format';
@@ -34,11 +35,15 @@ type Filter = 'notAcked' | 'acked';
 
 export default function NoticeDetailScreen() {
   const { t } = useTranslation();
+  const toast = useToast();
   const groupId = useGroupId();
   const { noticeId } = useLocalSearchParams<{ noticeId: string }>();
   const notice = useNotice(groupId, noticeId);
   const households = useHouseholds(groupId);
   const group = useGroup(groupId);
+  const remove = useDeleteNotice(groupId);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const role = group.data?.role ?? null;
 
   return (
     <Screen
@@ -72,6 +77,31 @@ export default function NoticeDetailScreen() {
               {group.data ? (
                 <ShareButton url={noticePageUrl(group.data.slug, detail.notice.id)} text={detail.notice.title} />
               ) : null}
+              {can(role, 'notice.edit') || can(role, 'notice.delete') ? (
+                <View className="flex-row gap-2">
+                  {can(role, 'notice.edit') ? (
+                    <Button
+                      className="flex-1"
+                      variant="secondary"
+                      label={t('notice.edit')}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/g/[groupId]/notice/[noticeId]/edit',
+                          params: { groupId, noticeId },
+                        })
+                      }
+                    />
+                  ) : null}
+                  {can(role, 'notice.delete') ? (
+                    <Button
+                      className="flex-1"
+                      variant="ghost"
+                      label={t('notice.delete')}
+                      onPress={() => setConfirmDelete(true)}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
             </View>
             {detail.notice.needsAck ? (
               <QueryState query={households}>{(rows) => <AckSection detail={detail} households={rows} />}</QueryState>
@@ -81,6 +111,32 @@ export default function NoticeDetailScreen() {
           </>
         )}
       </QueryState>
+      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('notice.deleteTitle')}>
+        <Text variant="muted">{t('notice.deleteBody')}</Text>
+        <View className="flex-row gap-2">
+          <Button
+            className="flex-1"
+            variant="secondary"
+            label={t('actions.cancel')}
+            onPress={() => setConfirmDelete(false)}
+          />
+          <Button
+            className="flex-1"
+            variant="destructive"
+            label={t('notice.deleteForever')}
+            loading={remove.isPending}
+            onPress={() =>
+              remove.mutate(noticeId, {
+                onSuccess: () => {
+                  setConfirmDelete(false);
+                  toast(t('notice.deleted'));
+                  router.replace({ pathname: '/g/[groupId]/notices', params: { groupId } });
+                },
+              })
+            }
+          />
+        </View>
+      </Sheet>
     </Screen>
   );
 }

@@ -39,7 +39,7 @@ export default function PrintNoticeScreen() {
             {(rows) => {
               const acked = new Map(detail.acks.map((a) => [a.householdId, a]));
               return (
-                <View className="gap-4 bg-background">
+                <View className="gap-4 bg-surface">
                   <View className="gap-1">
                     <Text variant="caption">{group.data?.name}</Text>
                     <Text variant="heading">{detail.notice.title}</Text>

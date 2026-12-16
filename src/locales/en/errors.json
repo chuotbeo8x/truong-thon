@@ -1,6 +1,7 @@
 {
   "network": "Can't connect right now. Try again in a few minutes.",
   "notSignedIn": "Please sign in again.",
+  "signInCancelled": "Sign-in was cancelled.",
   "leaderOnly": "Only the group leader can do this.",
   "collectionLocked": "This collection is locked. The leader needs to reopen it first.",
   "limitHouseholds": "A group can have up to 2,000 households.",

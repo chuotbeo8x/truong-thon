@@ -30,6 +30,16 @@ const payment = (clientId: string, householdId: string, amount = 100_000): Outbo
   at: '2026-12-12T08:00:00.000Z',
 });
 
+const exempt = (clientId: string, householdId: string, flag = true): OutboxItem => ({
+  kind: 'exempt',
+  clientId,
+  groupId: 'g1',
+  collectionId: 'c1',
+  householdId,
+  exempt: flag,
+  at: '2026-12-12T08:01:00.000Z',
+});
+
 describe('outbox', () => {
   it('keeps items it was given and loads saved ones', async () => {
     const store = memoryStore([payment('a', 'h1')]);
@@ -46,6 +56,16 @@ describe('outbox', () => {
     expect(box.items().map((i) => i.clientId)).toEqual(['b']);
   });
 
+  it('supersedes pending payment when exempt is added for the same household and vice versa', async () => {
+    const box = createOutbox(memoryStore());
+    await box.add(payment('p1', 'h1', 100_000));
+    await box.add(exempt('e1', 'h1', true));
+    expect(box.items().map((i) => ({ id: i.clientId, kind: i.kind }))).toEqual([{ id: 'e1', kind: 'exempt' }]);
+
+    await box.add(payment('p2', 'h1', 150_000));
+    expect(box.items().map((i) => ({ id: i.clientId, kind: i.kind }))).toEqual([{ id: 'p2', kind: 'payment' }]);
+  });
+
   it('sends in order and empties', async () => {
     const box = createOutbox(memoryStore());
     await box.add(payment('a', 'h1'));
@@ -59,22 +79,45 @@ describe('outbox', () => {
     expect(box.items()).toEqual([]);
   });
 
-  it('stops and keeps the rest when the network is still down', async () => {
-    const box = createOutbox(memoryStore());
-    await box.add(payment('a', 'h1'));
-    await box.add(payment('b', 'h2'));
-    const result = await box.flush(() => Promise.reject(new Error('Failed to fetch')));
-    expect(result).toEqual({ sent: 0, refused: 0, left: 2 });
+  it('stops and keeps items on transient, auth, 503, and unknown errors', async () => {
+    for (const err of [
+      new Error('Failed to fetch'),
+      new Error('not_signed_in'),
+      new Error('503 Service Unavailable'),
+      new Error('unexpected glitch'),
+    ]) {
+      const box = createOutbox(memoryStore());
+      await box.add(payment('a', 'h1'));
+      await box.add(payment('b', 'h2'));
+      const result = await box.flush(() => Promise.reject(err));
+      expect(result).toEqual({ sent: 0, refused: 0, left: 2 });
+      expect(box.items().map((i) => i.clientId)).toEqual(['a', 'b']);
+    }
   });
 
-  it('drops a change the group refuses and goes on', async () => {
+  it('drops changes the group permanently refuses and goes on', async () => {
     const box = createOutbox(memoryStore());
     await box.add(payment('a', 'h1'));
     await box.add(payment('b', 'h2'));
-    const result = await box.flush((item) =>
-      item.clientId === 'a' ? Promise.reject(new Error('collection_locked')) : Promise.resolve(),
-    );
-    expect(result).toEqual({ sent: 1, refused: 1, left: 0 });
+    await box.add(payment('c', 'h3'));
+    await box.add(payment('d', 'h4'));
+    const result = await box.flush((item) => {
+      if (item.clientId === 'a') return Promise.reject(new Error('collection_locked'));
+      if (item.clientId === 'b') return Promise.reject(new Error('not_found'));
+      if (item.clientId === 'c') return Promise.reject(new Error('payments_one_per_household'));
+      return Promise.resolve();
+    });
+    expect(result).toEqual({ sent: 1, refused: 3, left: 0 });
+    expect(box.items()).toEqual([]);
+  });
+
+  it('clears all waiting items and persisted storage on clear()', async () => {
+    const store = memoryStore([payment('a', 'h1')]);
+    const box = createOutbox(store);
+    await box.add(payment('b', 'h2'));
+    await box.clear();
+    expect(box.items()).toEqual([]);
+    expect(store.saved()).toEqual([]);
   });
 
   it('tells listeners about changes', async () => {
@@ -112,6 +155,12 @@ describe('pending changes on screen', () => {
     const shown = withPendingCollection(detail, [payment('a', 'h1')]);
     expect(shown.payments).toEqual([expect.objectContaining({ householdId: 'h1', amount: 100_000, pending: true })]);
     expect(shown.exemptIds).toEqual([]);
+  });
+
+  it('clears pending payment when a pending exempt follows for the same household', () => {
+    const shown = withPendingCollection(detail, [payment('a', 'h2'), exempt('e2', 'h2', true)]);
+    expect(shown.payments).toEqual([]);
+    expect(shown.exemptIds).toEqual(['h1', 'h2']);
   });
 
   it('leaves other collections alone', () => {

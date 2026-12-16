@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 export type AppErrorKey =
   | 'network'
   | 'notSignedIn'
+  | 'signInCancelled'
   | 'leaderOnly'
   | 'collectionLocked'
   | 'limitHouseholds'
@@ -32,6 +33,7 @@ export interface AppError {
 // Words raised by the database (supabase/migrations) -> screen messages.
 const DATABASE_CODES: Record<string, AppErrorKey> = {
   not_signed_in: 'notSignedIn',
+  sign_in_cancelled: 'signInCancelled',
   leader_only: 'leaderOnly',
   collection_locked: 'collectionLocked',
   limit_households: 'limitHouseholds',
@@ -51,11 +53,29 @@ const DATABASE_CODES: Record<string, AppErrorKey> = {
   not_found: 'notFound',
 };
 
+const PERMANENT_OUTBOX_ERRORS: ReadonlySet<AppErrorKey> = new Set([
+  'collectionLocked',
+  'alreadyRecorded',
+  'leaderOnly',
+  'limitPhotos',
+  'notFound',
+  'invalidInput',
+  'removedFromGroup',
+  'duplicateHouseNo',
+  'householdNoticeNeeded',
+]);
+
 function fromMessage(message: string): AppErrorKey | null {
   for (const [code, key] of Object.entries(DATABASE_CODES)) {
     if (message.includes(code)) return key;
   }
-  if (/network|fetch failed|failed to fetch|timeout/i.test(message)) return 'network';
+  if (
+    /network|fetch failed|failed to fetch|timeout|timed out|abort|econnrefused|econnreset|socket|502|503|504|bad gateway|service unavailable/i.test(
+      message,
+    )
+  ) {
+    return 'network';
+  }
   return null;
 }
 
@@ -70,4 +90,9 @@ export function toAppError(error: unknown): AppError {
       ? String((error as { message: unknown }).message)
       : '';
   return { key: fromMessage(message) ?? 'unknown' };
+}
+
+/** True only when the server/domain explicitly rejected an outbox item so retrying later cannot succeed. */
+export function isPermanentOutboxError(error: unknown): boolean {
+  return PERMANENT_OUTBOX_ERRORS.has(toAppError(error).key);
 }

@@ -20,7 +20,11 @@
     "shareZalo": "Share to Zalo",
     "signOut": "Sign out",
     "back": "Back",
-    "close": "Close"
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "edit": "Edit",
+    "delete": "Delete"
   },
   "collection": {
     "newTitle": "New collection",
@@ -76,7 +80,13 @@
     "meterHint": "Each house pays for what it used, like the water bill.",
     "recordedBy": "Recorded by {{name}} at {{time}} on {{date}}",
     "alreadyBy": "{{name}} already recorded this house at {{time}} on {{date}}, {{amount}}.",
-    "recordedOffline": "Recorded on this phone at {{time}} on {{date}}, not sent yet"
+    "recordedOffline": "Recorded on this phone at {{time}} on {{date}}, not sent yet",
+    "searchHouse": "Search house number or name",
+    "delete": "Delete collection",
+    "deleteTitle": "Delete this collection?",
+    "deleteBody": "Recorded payments in this collection will also be removed for good.",
+    "deleteForever": "Delete for good",
+    "deleted": "Collection deleted"
   },
   "notice": {
     "ackCount": "Seen: {{acked}}/{{total}} houses",
@@ -86,6 +96,13 @@
     "write": "Write notice",
     "post": "Post",
     "posted": "Posted",
+    "edit": "Edit notice",
+    "saved": "Changes saved",
+    "delete": "Delete notice",
+    "deleteTitle": "Delete this notice?",
+    "deleteBody": "The notice and who has seen it will be removed for good.",
+    "deleteForever": "Delete for good",
+    "deleted": "Notice deleted",
     "empty": "No notices yet.",
     "postedOn": "Posted {{date}}",
     "meetingAt": "Meeting at {{time}}, {{date}}",
@@ -145,6 +162,10 @@
     "anyAmount": "Any amount",
     "note": "Transfer note",
     "pickHouseForQr": "Pick your house to get its own QR code. The note tells the leader which house paid.",
+    "noBankAccount": "The group hasn't added a bank account yet.",
+    "copyAccount": "Copy account",
+    "copyAmount": "Copy amount",
+    "copyNote": "Copy note",
     "whoPaid_one": "{{count}} house paid",
     "whoPaid_other": "{{count}} houses paid",
     "editedShort": "Changed",
@@ -246,6 +267,7 @@
     "title": "Group page",
     "hint": "Send this link to the group's Zalo chat. Households open it without installing anything.",
     "open": "Open page",
+    "copied": "Link copied.",
     "failed": "Couldn't share. Press and hold the link above to copy it."
   },
   "print": {
@@ -312,7 +334,9 @@
     "savedPhotosWaiting_one": "Expense saved. {{count}} photo will be sent when there is network.",
     "savedPhotosWaiting_other": "Expense saved. {{count}} photos will be sent when there is network.",
     "savedPhotosFailed_one": "Expense saved, but {{count}} photo could not be added.",
-    "savedPhotosFailed_other": "Expense saved, but {{count}} photos could not be added."
+    "savedPhotosFailed_other": "Expense saved, but {{count}} photos could not be added.",
+    "edit": "Edit",
+    "updated": "Spending updated"
   },
   "helpers": {
     "title": "Helpers",
@@ -335,7 +359,9 @@
     "someRefused": "{{count}} couldn't be sent because the collection was locked or changed. Please check.",
     "keptPayment": "Saved house {{houseNo}}. It will send when you're back online.",
     "notSent": "Not sent",
-    "notSentHint": "This is waiting for network. Once it's sent you can edit or remove it."
+    "notSentHint": "This is waiting for network. Once it's sent you can edit or remove it.",
+    "retryNow": "Tap to try again",
+    "waitingRetry": "{{count}} not sent yet, tap to retry"
   },
   "export": {
     "menu": "Export to Excel",
@@ -477,7 +503,11 @@
     "newAnother": "Add another collection by meter reading",
     "sampleName": "Water",
     "notFound": "This collection wasn't found.",
-    "unitPriceLine": "Price per {{unit}}: {{price}}"
+    "unitPriceLine": "Price per {{unit}}: {{price}}",
+    "spikeWarningTitle": "Unusual usage spike",
+    "spikeWarningHint": "Double-check the highlighted houses below before saving.",
+    "spikeRow": "Used {{used}} {{unit}} — unusual jump, please check",
+    "zeroDue": "Used 0 {{unit}} · 0 đ (not charged)"
   },
   "poll": {
     "title": "Question",
@@ -661,5 +691,9 @@
     "done": "{{name}} confirmed the houses were told on {{date}}.",
     "doneShort": "Houses told on {{date}}",
     "notYet": "Not yet confirmed that houses were told"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "body": "The screen hit an unexpected error. Tap try again to reload."
   }
 }

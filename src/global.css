@@ -55,6 +55,16 @@
 
 /* Buttons and bars marked dataSet={{ printHidden: true }} stay off the printed A4 sheet. */
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
   [data-print-hidden='true'] {
     display: none !important;
   }

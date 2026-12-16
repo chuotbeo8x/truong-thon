@@ -16,7 +16,7 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
-import { can, sortByHouseNumber, type DutyTurn } from '@/core';
+import { LIMITS, can, sortByHouseNumber, type DutyTurn } from '@/core';
 import type { DutyRoster, HouseholdRow } from '@/data';
 import { TurnHouses, useRosterLine } from '@/features/community/cards';
 import {
@@ -214,7 +214,18 @@ function TurnSheet({
             label={t('duty.changeHouses')}
             houses={sorted}
             selected={picked}
-            onToggle={(id) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])}
+            onToggle={(id) => {
+              if (picked.includes(id)) {
+                setPicked(picked.filter((x) => x !== id));
+                return;
+              }
+              if (picked.length >= LIMITS.housesPerTurnMax) {
+                const message = errorText('validation.housesPerTurn');
+                if (message) toast(message);
+                return;
+              }
+              setPicked([...picked, id]);
+            }}
           />
           <Button
             label={t('actions.save')}

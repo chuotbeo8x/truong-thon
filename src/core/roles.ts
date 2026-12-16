@@ -16,8 +16,11 @@ export type Action =
   | 'meter.template'
   | 'meter.read'
   | 'notice.create'
+  | 'notice.edit'
+  | 'notice.delete'
   | 'payment.record'
   | 'expense.record'
+  | 'expense.edit'
   | 'expense.delete'
   | 'helper.invite'
   | 'helper.remove'
@@ -38,8 +41,10 @@ const HELPER_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'collection.lock',
   'meter.read',
   'notice.create',
+  'notice.edit',
   'payment.record',
   'expense.record',
+  'expense.edit',
   'poll.create',
   'poll.manage',
   'duty.manage',

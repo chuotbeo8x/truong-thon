@@ -1,17 +1,18 @@
 import { useLocalSearchParams } from 'expo-router';
-import { TriangleAlert } from '@/components/ui/icons';
+import { Copy, TriangleAlert } from '@/components/ui/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { Badge, Card, Icon, QueryState, Screen, Section, Text } from '@/components/ui';
+import { Badge, Button, Card, Icon, QueryState, Screen, Section, Text, useToast } from '@/components/ui';
 import { buildTransferNote, buildVietQrPayload, computeMeterBill, findBank, meterDueFor, meterUnits } from '@/core';
 import { IS_DEMO, type PublicCollection, type PublicGroup } from '@/data';
 import { CollectionLineText } from '@/features/public/collection-line-text';
 import { DemoBanner } from '@/features/public/demo-banner';
 import { HousePicker } from '@/features/public/house-picker';
 import { usePublicCollection, usePublicHouses, usePublicPage, useRememberedHouse } from '@/features/public/public';
+import { copyText } from '@/lib/clipboard';
 import { formatMoney } from '@/lib/format';
 import { QR_COLORS } from '@/lib/theme';
 
@@ -71,9 +72,17 @@ function CollectionBody({ group, collection }: { group: PublicGroup; collection:
 
 function TransferBox({ group, collection }: { group: PublicGroup; collection: PublicCollection }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const remembered = useRememberedHouse(group.slug);
   const houses = usePublicHouses(group.slug);
   const [picked, setPicked] = useState<string | null>(null);
+  if (!group.bankBin || !group.accountNo) {
+    return (
+      <Section title={t('public.payByTransfer')}>
+        <Text variant="muted">{t('public.noBankAccount')}</Text>
+      </Section>
+    );
+  }
   const householdId = picked ?? remembered.householdId;
   const house = houses.data?.find((h) => h.id === householdId);
   const meterDue = collection.meter && house ? meterDueFor(computeMeterBill(collection.meter), house.id) : null;
@@ -84,6 +93,9 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
       : undefined;
   const note = house ? buildTransferNote(group.code, house.houseNo) : null;
   const bank = findBank(group.bankBin);
+  const copy = async (value: string) => {
+    if (await copyText(value)) toast(t('actions.copied'));
+  };
 
   return (
     <Section title={t('public.payByTransfer')}>
@@ -129,6 +141,31 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
             <Row label={t('collection.amount')} value={amount ? formatMoney(amount) : t('public.anyAmount')} />
             <Row label={t('public.note')} value={note} />
           </View>
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={Copy}
+              label={t('public.copyAccount')}
+              onPress={() => void copy(group.accountNo)}
+            />
+            {amount ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={Copy}
+                label={t('public.copyAmount')}
+                onPress={() => void copy(String(amount))}
+              />
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={Copy}
+              label={t('public.copyNote')}
+              onPress={() => void copy(note)}
+            />
+          </View>
           <Text variant="muted">{t('public.afterQr')}</Text>
         </Card>
       ) : (
@@ -142,8 +179,9 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
 function MeterTable({ collection }: { collection: PublicCollection }) {
   const { t } = useTranslation();
   const meter = collection.meter!;
+  const keyOf = (r: { householdId: string | null; houseNo: string }) => r.householdId ?? `left:${r.houseNo}`;
   const bill = computeMeterBill(meter);
-  const dueOf = new Map(bill.dues.map((d) => [d.houseNo, d.total]));
+  const dueOf = new Map(bill.dues.map((d) => [keyOf(d), d.total]));
   const rows = meter.readings.filter((r) => r.prev !== null || r.curr !== null);
   const cells = (values: (string | number)[], header = false) =>
     values.map((value, index) => (
@@ -165,11 +203,14 @@ function MeterTable({ collection }: { collection: PublicCollection }) {
             true,
           )}
         </View>
-        {rows.map((r) => {
+        {rows.map((r, index) => {
           const used = meterUnits(r);
-          const due = dueOf.get(r.houseNo);
+          const due = dueOf.get(keyOf(r));
           return (
-            <View key={r.houseNo} className="flex-row gap-2 border-t border-border pt-2">
+            <View
+              key={`${r.householdId ?? 'left'}-${r.houseNo}-${index}`}
+              className="flex-row gap-2 border-t border-border pt-2"
+            >
               {cells([
                 r.houseNo,
                 r.prev ?? '',

@@ -52,6 +52,7 @@ export interface DataSource {
   currentUser(): Promise<User | null>;
   signIn(): Promise<User>;
   signOut(): Promise<void>;
+  subscribeAuth?(onChange: () => void): () => void;
 
   // Groups
   listMyGroups(): Promise<Group[]>;
@@ -93,6 +94,7 @@ export interface DataSource {
   listCollections(groupId: string): Promise<CollectionSummary[]>;
   getCollection(groupId: string, collectionId: string): Promise<CollectionDetail>;
   createCollection(groupId: string, input: CollectionInput): Promise<string>;
+  deleteCollection(groupId: string, collectionId: string): Promise<void>;
   setCollectionLocked(groupId: string, collectionId: string, locked: boolean): Promise<void>;
 
   // Collections worked out from meter readings (docs/features/thu-theo-chi-so.md)
@@ -120,6 +122,7 @@ export interface DataSource {
   listExpenses(groupId: string): Promise<Expense[]>;
   /** `photos` are receipt pictures as data addresses (data:image/jpeg;base64,...). */
   createExpense(groupId: string, input: ExpenseInput): Promise<string>;
+  editExpense(groupId: string, expenseId: string, input: ExpenseInput): Promise<void>;
   /** Adds one receipt photo (a data URL) to a saved expense. Sending the same clientId twice adds it once. */
   addExpensePhoto(groupId: string, expenseId: string, dataUrl: string, clientId: string): Promise<void>;
   deleteExpense(groupId: string, expenseId: string): Promise<void>;
@@ -129,6 +132,8 @@ export interface DataSource {
   listNotices(groupId: string): Promise<NoticeSummary[]>;
   getNotice(groupId: string, noticeId: string): Promise<NoticeDetail>;
   createNotice(groupId: string, input: NoticeInput): Promise<string>;
+  updateNotice(groupId: string, noticeId: string, input: NoticeInput): Promise<void>;
+  deleteNotice(groupId: string, noticeId: string): Promise<void>;
   setToldInPerson(groupId: string, noticeId: string, householdId: string, told: boolean): Promise<void>;
 
   // Public page (no sign-in)

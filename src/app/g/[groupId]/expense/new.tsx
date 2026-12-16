@@ -39,7 +39,8 @@ export default function NewExpenseScreen() {
                 ? t('expense.savedPhotosWaiting', { count: waiting })
                 : t('expense.saved'),
           );
-          router.back();
+          if (router.canGoBack()) router.back();
+          else router.replace({ pathname: '/g/[groupId]/fund', params: { groupId } });
         },
       },
     ),

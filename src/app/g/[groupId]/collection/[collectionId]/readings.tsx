@@ -11,6 +11,7 @@ import {
   Card,
   EmptyState,
   HousePlate,
+  Icon,
   ListGroup,
   QueryState,
   Screen,
@@ -19,8 +20,14 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
-import { Gauge } from '@/components/ui/icons';
-import { computeMeterBill, meterReadingsSchema, meterUnits, type MeterReadingsInput } from '@/core';
+import { Gauge, TriangleAlert } from '@/components/ui/icons';
+import {
+  computeMeterBill,
+  findAnomalousReadings,
+  meterReadingsSchema,
+  meterUnits,
+  type MeterReadingsInput,
+} from '@/core';
 import type { Collection, HouseholdRow } from '@/data';
 import { useCollection, useSaveMeterReadings } from '@/features/fund/fund';
 import { useGroupId } from '@/features/groups/use-group-id';
@@ -76,12 +83,11 @@ function ReadingsForm({
 
   const defaultValues = useMemo<MeterReadingsInput>(() => {
     const byId = new Map(meter.readings.filter((r) => r.householdId).map((r) => [r.householdId!, r]));
-    const byHouse = new Map(meter.readings.map((r) => [r.houseNo, r]));
     return {
       billAmount: meter.billAmount,
       otherBills: meter.otherBills,
       readings: households.map((h) => {
-        const row = byId.get(h.id) ?? byHouse.get(h.houseNo);
+        const row = byId.get(h.id);
         return { householdId: h.id, houseNo: h.houseNo, prev: row?.prev ?? null, curr: row?.curr ?? null };
       }),
     };
@@ -93,13 +99,20 @@ function ReadingsForm({
     formState: { errors },
   } = useForm({ resolver: zodResolver(meterReadingsSchema), mode: 'onBlur', defaultValues });
   const [billAmount, otherBills, readings] = useWatch({ control, name: ['billAmount', 'otherBills', 'readings'] });
+  const normalizedReadings = (readings ?? []).map((r, i) => ({
+    ...r,
+    householdId: r.householdId ?? households[i]?.id ?? null,
+    prev: r.prev ?? null,
+    curr: r.curr ?? null,
+  }));
   const bill = computeMeterBill({
     charges: meter.charges,
     billAmount: billAmount ?? null,
     otherBills: otherBills ?? null,
-    readings: (readings ?? []).map((r) => ({ ...r, prev: r.prev ?? null, curr: r.curr ?? null })),
+    readings: normalizedReadings,
   });
   const dueOf = new Map(bill.dues.map((d) => [d.householdId, d]));
+  const spikes = findAnomalousReadings(normalizedReadings);
 
   const submit = handleSubmit((value) =>
     save.mutate(value, {
@@ -156,6 +169,19 @@ function ReadingsForm({
 
       <Section title={t('meter.houses')}>
         <Text variant="muted">{t('meter.housesHint')}</Text>
+        {spikes.size > 0 ? (
+          <Card className="border-warning/40 bg-warning/10">
+            <View className="flex-row items-start gap-3">
+              <Icon as={TriangleAlert} size={18} tone="warning" />
+              <View className="flex-1 gap-1">
+                <Text className="font-semibold" tone="warning">
+                  {t('meter.spikeWarningTitle')}
+                </Text>
+                <Text variant="muted">{t('meter.spikeWarningHint')}</Text>
+              </View>
+            </View>
+          </Card>
+        ) : null}
         <ListGroup>
           <View className="flex-row items-center gap-3 px-4 pt-3">
             <View className="flex-1" />
@@ -171,11 +197,12 @@ function ReadingsForm({
             const units = row ? meterUnits({ prev: row.prev ?? null, curr: row.curr ?? null }) : null;
             const below = row?.prev != null && row?.curr != null && row.curr < row.prev;
             const due = dueOf.get(h.id);
+            const hasSpike = units !== null && spikes.has(h.id);
             const rowError = errors.readings?.[index]?.curr?.message ?? errors.readings?.[index]?.prev?.message;
             return (
               <Fragment key={h.id}>
                 {index > 0 ? <Separator /> : null}
-                <View className="gap-1 px-4 py-3">
+                <View className={hasSpike ? 'gap-1 bg-warning/10 px-4 py-3' : 'gap-1 px-4 py-3'}>
                   <View className="flex-row items-center gap-3">
                     <View className="flex-1 flex-row items-center gap-2">
                       <HousePlate houseNo={h.houseNo} size="sm" />
@@ -203,6 +230,14 @@ function ReadingsForm({
                   {rowError || below ? (
                     <Text variant="muted" tone="danger" role="alert">
                       {rowError ? errorText(rowError) : t('meter.belowPrev')}
+                    </Text>
+                  ) : hasSpike ? (
+                    <Text variant="muted" tone="warning" className="tabular-nums">
+                      {t('meter.spikeRow', { used: units, unit })}
+                    </Text>
+                  ) : units === 0 && due?.total === 0 ? (
+                    <Text variant="muted" className="tabular-nums">
+                      {t('meter.zeroDue', { unit })}
                     </Text>
                   ) : units !== null ? (
                     <Text variant="muted" className="tabular-nums">

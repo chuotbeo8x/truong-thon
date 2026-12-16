@@ -39,6 +39,16 @@ export function toLocalIsoDateTime(dayIso: string, [h, m]: [number, number]): st
   return `${dayIso}T${pad(h)}:${pad(m)}:00${sign}${pad(offset / 60)}:${pad(offset % 60)}`;
 }
 
+/** Local day ("2026-12-20") and time ("19:30") from an ISO timestamp. */
+export function toLocalDayAndTime(iso: string): { day: string; time: string } {
+  const date = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    day: todayIso(date),
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+  };
+}
+
 /** Digits only, for money typed as "200.000" or "200000". */
 export function parseAmount(input: string): number | null {
   const digits = input.replace(/[^0-9]/g, '');

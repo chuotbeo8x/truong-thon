@@ -1,5 +1,4 @@
 import {
-  contributedHouseNumbers,
   sortByHouseNumber,
   type DutyTurnRecord,
   type EveryWeeks,
@@ -346,7 +345,7 @@ export function toFamilyEvent(row: FamilyEventRow): FamilyEvent {
 // ---------------------------------------------------------------------------
 
 export interface PublicGroupJson {
-  id: string;
+  id?: string;
   name: string;
   area: string;
   code: string;
@@ -391,7 +390,7 @@ export interface PublicGroupJson {
 }
 
 function toPublicCollection(c: PublicGroupJson['collections'][number]): PublicCollection {
-  // One line per house, in street order. A house that paid in parts shows its total.
+  // One line per household, in street order. A house that paid in parts shows its total without merging distinct households with the same houseNo.
   const totals = new Map<string, { houseNo: string; amount: number | null; edited: boolean }>();
   for (const p of c.contributions) {
     const key = p.householdId ?? `left:${p.houseNo}`;
@@ -402,11 +401,11 @@ function toPublicCollection(c: PublicGroupJson['collections'][number]): PublicCo
       edited: (current?.edited ?? false) || p.editCount > 0,
     });
   }
-  const order = contributedHouseNumbers(c.contributions.map((p) => ({ ...p, amount: p.amount ?? 0 })));
-  const contributions = order.map((houseNo) => {
-    const total = [...totals.values()].find((t) => t.houseNo === houseNo);
-    return { houseNo, amount: total?.amount ?? null, edited: total?.edited ?? false };
-  });
+  const contributions = sortByHouseNumber([...totals.values()]).map(({ houseNo, amount, edited }) => ({
+    houseNo,
+    amount,
+    edited,
+  }));
   return {
     id: c.id,
     name: c.name,
