@@ -25,6 +25,9 @@ export const storage = {
 export const STORAGE_KEYS = {
   language: 'tt.language',
   rememberedHouse: (groupSlug: string) => `tt.house.${groupSlug}`,
+  recentGroups: 'tt.recent-groups',
+  meterDraft: (collectionId: string) => `tt.meter-draft.${collectionId}`,
+  pushToken: (scope: string) => `tt.push.${scope}`,
   offlineQueue: 'tt.offline-queue',
   returnTo: 'tt.return-to',
 } as const;

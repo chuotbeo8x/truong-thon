@@ -1,8 +1,14 @@
 import { z } from 'zod';
 
-const envSchema = z.object({
-  EXPO_PUBLIC_SUPABASE_URL: z.url(),
-  EXPO_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20),
+const firebaseEnvSchema = z.object({
+  apiKey: z.string().min(10),
+  authDomain: z.string().min(4),
+  projectId: z.string().min(3),
+  storageBucket: z.string().min(4),
+  messagingSenderId: z.string().min(4),
+  appId: z.string().min(10),
+  vapidKey: z.string().optional(),
+  useEmulator: z.boolean(),
 });
 
 const webUrlSchema = z
@@ -10,13 +16,19 @@ const webUrlSchema = z
   .refine((value) => /^https?:\/\//i.test(value))
   .transform((value) => value.replace(/\/+$/, ''));
 
-export type Env = z.infer<typeof envSchema>;
+export type FirebaseEnv = z.infer<typeof firebaseEnvSchema>;
 
-/** Public settings only (they ship inside the app). Null until a Supabase project is set up. */
-export function readEnv(): Env | null {
-  const result = envSchema.safeParse({
-    EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
-    EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+/** Public Firebase client configuration bundled into web/native builds. Null runs Demo mode. */
+export function readEnv(): FirebaseEnv | null {
+  const result = firebaseEnvSchema.safeParse({
+    apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY?.trim(),
+    authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim(),
+    projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID?.trim(),
+    storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim(),
+    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID?.trim(),
+    appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID?.trim(),
+    vapidKey: process.env.EXPO_PUBLIC_FIREBASE_VAPID_KEY?.trim() || undefined,
+    useEmulator: process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATOR?.trim() === 'true',
   });
   return result.success ? result.data : null;
 }

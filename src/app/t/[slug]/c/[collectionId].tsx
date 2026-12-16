@@ -1,13 +1,22 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Copy, TriangleAlert } from '@/components/ui/icons';
+import { CircleCheck, Copy, QrCode, TriangleAlert } from '@/components/ui/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Badge, Button, Card, Icon, QueryState, Screen, Section, Text, useToast } from '@/components/ui';
-import { buildTransferNote, buildVietQrPayload, computeMeterBill, findBank, meterDueFor, meterUnits } from '@/core';
+import {
+  buildTransferNote,
+  buildVietQrPayload,
+  computeMeterBill,
+  findBank,
+  houseNumberKey,
+  meterDueFor,
+  meterUnits,
+} from '@/core';
 import { IS_DEMO, type PublicCollection, type PublicGroup } from '@/data';
+import { ReceiptPhotos } from '@/features/fund/receipt-photos';
 import { CollectionLineText } from '@/features/public/collection-line-text';
 import { DemoBanner } from '@/features/public/demo-banner';
 import { HousePicker } from '@/features/public/house-picker';
@@ -45,6 +54,11 @@ function CollectionBody({ group, collection }: { group: PublicGroup; collection:
       ) : (
         <TransferBox group={group} collection={collection} />
       )}
+      {collection.meter?.billPhotos?.length ? (
+        <Section title={t('public.billPhotos')}>
+          <ReceiptPhotos photos={collection.meter.billPhotos} />
+        </Section>
+      ) : null}
       {collection.meter && collection.showAmounts ? <MeterTable collection={collection} /> : null}
       <Section title={t('public.whoPaid', { count: collection.contributions.length })}>
         {collection.contributions.length === 0 ? (
@@ -76,6 +90,8 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
   const remembered = useRememberedHouse(group.slug);
   const houses = usePublicHouses(group.slug);
   const [picked, setPicked] = useState<string | null>(null);
+  const [showQrAnyway, setShowQrAnyway] = useState(false);
+
   if (!group.bankBin || !group.accountNo) {
     return (
       <Section title={t('public.payByTransfer')}>
@@ -85,6 +101,9 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
   }
   const householdId = picked ?? remembered.householdId;
   const house = houses.data?.find((h) => h.id === householdId);
+  const paidEntry = house
+    ? collection.contributions.find((c) => houseNumberKey(c.houseNo) === houseNumberKey(house.houseNo))
+    : undefined;
   const meterDue = collection.meter && house ? meterDueFor(computeMeterBill(collection.meter), house.id) : null;
   const amount = collection.meter
     ? (meterDue ?? undefined)
@@ -104,10 +123,35 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
         value={householdId}
         onChange={(h) => {
           setPicked(h.id);
+          setShowQrAnyway(false);
           remembered.remember(h.id);
         }}
       />
-      {note ? (
+      {paidEntry && house ? (
+        <Card className="border-success/40 bg-success/10">
+          <View className="flex-row items-start gap-3">
+            <Icon as={CircleCheck} tone="success" size={22} />
+            <View className="flex-1 gap-1">
+              <Text variant="subheading" tone="success">
+                {t('public.alreadyPaidTitle', { houseNo: house.houseNo })}
+              </Text>
+              <Text variant="muted">
+                {paidEntry.amount !== null
+                  ? t('public.alreadyPaidAmount', { amount: formatMoney(paidEntry.amount) })
+                  : t('public.alreadyPaidNoAmount')}
+              </Text>
+            </View>
+          </View>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={QrCode}
+            label={showQrAnyway ? t('public.hideQr') : t('public.showQrAnyway')}
+            onPress={() => setShowQrAnyway((v) => !v)}
+          />
+        </Card>
+      ) : null}
+      {note && (!paidEntry || showQrAnyway) ? (
         <Card>
           {IS_DEMO ? (
             <View className="flex-row items-center gap-2">
@@ -168,9 +212,9 @@ function TransferBox({ group, collection }: { group: PublicGroup; collection: Pu
           </View>
           <Text variant="muted">{t('public.afterQr')}</Text>
         </Card>
-      ) : (
+      ) : !note ? (
         <Text variant="muted">{t('public.pickHouseForQr')}</Text>
-      )}
+      ) : null}
     </Section>
   );
 }

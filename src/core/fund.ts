@@ -59,3 +59,8 @@ export function householdStatuses(
   }
   return result;
 }
+
+/** Unpaid house numbers in street order (for leader Zalo reminders; never includes exempt houses). */
+export function unpaidHouseNumbers(unpaid: readonly { houseNo: string }[]): string[] {
+  return sortByHouseNumber(unpaid).map((h) => h.houseNo);
+}

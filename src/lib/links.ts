@@ -13,8 +13,7 @@ export function appUrl(path: string): string {
   const webUrl = readWebUrl();
   if (webUrl) return `${webUrl}${clean}`;
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const base = (process.env.EXPO_BASE_URL ?? '').replace(/\/+$/, '');
-    return `${window.location.origin}${base}${clean}`;
+    return `${window.location.origin}${clean}`;
   }
   return Linking.createURL(clean);
 }

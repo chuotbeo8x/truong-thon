@@ -16,4 +16,4 @@
 
 **Tổ dùng thử đầu tiên:** tập thể Thanh Niên Xung Kích.
 
-**Trạng thái:** đang làm phần nền (xem `PROGRESS.md`). Máy chủ là Supabase tự chạy trên VPS (`deploy/vps/README.md`), chưa cài.
+**Trạng thái:** đã chuyển sang kiến trúc Firebase (Auth, Firestore, Cloud Functions v2 vùng `asia-southeast1`, Storage, Hosting, FCM Web Push) và giao diện ưu tiên hộ dân mở link ngay tại `/` (xem `docs/PROGRESS.md`).

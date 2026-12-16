@@ -41,3 +41,11 @@ example
 # generated native folders
 /ios
 /android
+
+# Firebase build & emulator artifacts
+/functions/lib/
+/functions/src/_core/
+/functions/assets/
+/functions/node_modules/
+/.firebase/
+*-debug.log

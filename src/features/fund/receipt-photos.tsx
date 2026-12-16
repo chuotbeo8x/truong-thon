@@ -8,10 +8,10 @@ import { Camera, ImagePlus, X } from '@/components/ui/icons';
 import { LIMITS } from '@/core';
 import { pickPhoto, type PhotoSource } from '@/lib/photos';
 
-type PickerProps = { value: string[]; onChange: (photos: string[]) => void };
+type PickerProps = { value: string[]; onChange: (photos: string[]) => void; label?: string; hint?: string };
 
 /** Up to LIMITS.photosPerExpense receipt photos, with remove buttons. */
-export function ReceiptPhotoPicker({ value, onChange }: PickerProps) {
+export function ReceiptPhotoPicker({ value, onChange, label, hint }: PickerProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState<PhotoSource | null>(null);
@@ -28,9 +28,9 @@ export function ReceiptPhotoPicker({ value, onChange }: PickerProps) {
 
   return (
     <FormField
-      label={t('expense.photos')}
+      label={label ?? t('expense.photos')}
       optionalLabel={t('form.optional')}
-      hint={t('expense.photoHint', { max: LIMITS.photosPerExpense })}
+      hint={hint ?? t('expense.photoHint', { max: LIMITS.photosPerExpense })}
     >
       {value.length > 0 ? (
         <View className="flex-row flex-wrap gap-3">

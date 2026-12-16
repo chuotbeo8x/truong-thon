@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { ChoiceField, DateField, MoneyField } from '@/components/form';
 import { Button, Sheet, Text, useToast } from '@/components/ui';
+import { ChevronDown, ChevronUp } from '@/components/ui/icons';
 import { paymentSchema } from '@/core';
 import type { Collection, HouseholdRow, Payment } from '@/data';
 import { useErrorText } from '@/hooks/use-error-text';
@@ -62,6 +63,7 @@ function PaymentForm({
   const exempt = useSetExempt(groupId, collection.id);
   const edit = useEditPayment(groupId, collection.id);
   const detail = useCollection(groupId, collection.id);
+  const [showDate, setShowDate] = useState(() => !!payment && payment.paidOn !== todayIso());
   const { control, handleSubmit } = useForm({
     resolver: zodResolver(paymentSchema),
     mode: 'onBlur',
@@ -73,6 +75,7 @@ function PaymentForm({
           paidOn: todayIso(),
         },
   });
+  const paidOn = useWatch({ control, name: 'paidOn' });
   const houseLabel = t('household.houseNo', { houseNo: household.houseNo });
 
   const submit = handleSubmit((input) =>
@@ -139,7 +142,18 @@ function PaymentForm({
           { value: 'transfer', label: t('collection.transfer') },
         ]}
       />
-      <DateField control={control} name="paidOn" label={t('collection.paidOn')} />
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={showDate ? ChevronUp : ChevronDown}
+        label={
+          showDate
+            ? t('collection.paidDateToggle', { date: formatDate(paidOn) })
+            : t('collection.paidTodayToggle', { date: formatDate(paidOn) })
+        }
+        onPress={() => setShowDate((v) => !v)}
+      />
+      {showDate ? <DateField control={control} name="paidOn" label={t('collection.paidOn')} /> : null}
       {payment ? <Text variant="muted">{recordedText(t, payment)}</Text> : null}
       {existing ? (
         <View role="alert" className="gap-3 rounded-lg bg-warning/10 p-3">

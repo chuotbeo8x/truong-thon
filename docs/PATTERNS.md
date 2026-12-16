@@ -12,10 +12,11 @@
 | Tiền, ngày, giờ | `formatMoney`, `formatDate`, `formatTime` | `src/lib/format.ts` |
 | Lưu trên máy | `storage.get/set/remove` + `STORAGE_KEYS` | `src/lib/storage.ts` |
 | Ghi log | `logger` (không ghi tên, số điện thoại) | `src/lib/logger.ts` |
-| Gọi máy chủ | `getSupabase()`, chỉ gọi trong `features/<x>/api.ts` | `src/lib/supabase.ts` |
-| Trang công khai | Hàm `public_group(slug)` và `public_acknowledge(...)`, không bao giờ trả tên/số điện thoại | migration |
-| Ghi offline không bị trùng | Mỗi bản ghi có `client_id` tạo trên máy, unique ở database | migration |
-| Dấu vết sửa sổ | Trigger `audit_money` ghi `audit_log` cho lần nộp và khoản chi | migration |
+| Gọi máy chủ | `getFirebase()`, chỉ gọi trong `src/data/firebase/*`; nghiệp vụ ghi qua Cloud Functions v2 | `src/lib/firebase.ts`, `functions/src/*` |
+| Trang công khai | Snapshot đã lọc PII ở `publicPages/{slug}` + `publicHouses/{slug}` + SEO/Zalo preview qua `publicMeta`, không lộ tên/SĐT/nhà miễn thu | `firestore.rules`, `functions/src/public-snapshot.ts`, `functions/src/public-meta.ts` |
+| Thông báo đẩy Web Push | `usePushSubscription` (`src/features/public/public.ts`), `subscribeWebPush`/`subscribeForegroundPush` (`src/lib/push.ts`), worker `public/firebase-messaging-sw.js` | `src/lib/push.ts`, `functions/src/push.ts` |
+| Ghi offline không bị trùng | Mỗi bản ghi có `clientId` tạo trên máy, idempotent ở Cloud Functions (`payment`, `billPhoto`, `meterReadings`) | `src/data/outbox.ts`, `functions/src/fund-api.ts` |
+| Xoá tự động sau 30 ngày | Cloud Scheduler `purgeExpiredGroups` xoá tổ đã xoá mềm quá 30 ngày cùng toàn bộ subcollection và ảnh Storage | `functions/src/purge-expired.ts` |
 | Dữ liệu cho màn hình | Hook React Query trong `src/features/<x>/`, gọi `data` (giao diện `DataSource`); mọi dữ liệu một tổ nằm dưới key `['g', groupId]` | `src/data/`, `src/features/keys.ts` |
 | Sửa dữ liệu một tổ | `useGroupMutation`, tự làm mới tổ, danh sách tổ và trang công khai | `src/features/use-group-mutation.ts` |
 | Khung màn hình | `Screen` (vùng an toàn, nút quay lại, chân trang cố định), `Section` | `src/components/ui/screen.tsx` |

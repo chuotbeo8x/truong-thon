@@ -1,17 +1,42 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Crown, FileSpreadsheet, Landmark, Repeat, RotateCcw, ShieldCheck, Trash2, UserPlus } from '@/components/ui/icons';
+import {
+  BellOff,
+  Crown,
+  FileSpreadsheet,
+  Landmark,
+  Repeat,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+} from '@/components/ui/icons';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { TextField } from '@/components/form';
-import { Button, ListGroup, ListItem, QueryState, Screen, Section, Separator, Text, useToast } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Icon,
+  ListGroup,
+  ListItem,
+  QueryState,
+  Screen,
+  Section,
+  Separator,
+  Switch,
+  Text,
+  useToast,
+} from '@/components/ui';
 import { can, findBank, groupSchema } from '@/core';
 import { IS_DEMO, type Group } from '@/data';
 import { useExportExcel } from '@/features/export/export';
-import { useGroup, useResetSample, useUpdateGroup } from '@/features/groups/groups';
+import { useGroup, useResetSample, useRotatePublicSlug, useUpdateGroup } from '@/features/groups/groups';
 import { PublicLinkCard } from '@/features/groups/public-link-card';
 import { useGroupId } from '@/features/groups/use-group-id';
+import { usePushSubscription } from '@/features/public/public';
 import { useErrorText } from '@/hooks/use-error-text';
 import { toAppError } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
@@ -32,6 +57,8 @@ function SettingsBody({ group }: { group: Group }) {
   const toast = useToast();
   const errorText = useErrorText();
   const update = useUpdateGroup(group.id);
+  const rotate = useRotatePublicSlug(group.id);
+  const push = usePushSubscription({ scope: 'member', groupId: group.id });
   const exportExcel = useExportExcel(group.id);
   const reset = useResetSample();
   const editable = can(group.role, 'group.edit');
@@ -80,7 +107,46 @@ function SettingsBody({ group }: { group: Group }) {
         ) : null}
       </Section>
 
-      <PublicLinkCard slug={group.slug} />
+      <PublicLinkCard
+        slug={group.slug}
+        surface="card"
+        onRotate={editable ? () => rotate.mutate(undefined, { onSuccess: () => toast(t('share.rotated')) }) : undefined}
+        rotating={rotate.isPending}
+      />
+
+      {push.support !== 'unsupported' ? (
+        <Card>
+          {push.support === 'supported' ? (
+            <Switch
+              value={push.enabled}
+              onChange={(next) => {
+                if (push.loading) return;
+                if (!next) {
+                  void push.disable().then(() => toast(t('push.memberDisabled')));
+                  return;
+                }
+                void push.enable().then((result) => {
+                  if (result === 'enabled') toast(t('push.memberEnabled'));
+                  else if (result === 'denied') toast(t('push.deniedHint'));
+                  else toast(t('push.enableFailed'));
+                });
+              }}
+              label={t('push.memberTitle')}
+              hint={t('push.memberHint')}
+            />
+          ) : (
+            <View className="flex-row items-start gap-3">
+              <Icon as={BellOff} tone="muted" size={20} />
+              <View className="flex-1 gap-1">
+                <Text className="font-medium">{t('push.memberTitle')}</Text>
+                <Text variant="muted">
+                  {push.support === 'ios-needs-pwa' ? t('push.iosHint') : t('push.deniedHint')}
+                </Text>
+              </View>
+            </View>
+          )}
+        </Card>
+      ) : null}
 
       <ListGroup>
         {editable ? (
@@ -89,7 +155,11 @@ function SettingsBody({ group }: { group: Group }) {
               icon={Landmark}
               kind="income"
               title={t('groupForm.fundAccount')}
-              subtitle={`${findBank(group.bankBin)?.shortName ?? ''} · ${group.accountNo}`}
+              subtitle={
+                group.accountNo
+                  ? `${findBank(group.bankBin)?.shortName ?? ''} · ${group.accountNo}`
+                  : t('public.noBankAccount')
+              }
               onPress={() => go('/g/[groupId]/settings/fund-account')}
             />
             <Separator />

@@ -1,5 +1,5 @@
 import { can } from '../roles';
-import { collectionSchema, groupSchema, householdSchema } from '../schemas';
+import { collectionSchema, createGroupSchema, groupSchema, householdSchema } from '../schemas';
 
 describe('can', () => {
   it('lets a helper record and edit notices/expenses but not delete them', () => {
@@ -45,5 +45,28 @@ describe('schemas', () => {
   it('upper-cases the group code', () => {
     expect(groupSchema.parse({ name: 'Tập thể TNXK', code: 'tnxk' }).code).toBe('TNXK');
     expect(groupSchema.safeParse({ name: 'x', code: 'T' }).success).toBe(false);
+  });
+
+  it('allows creating a group without a bank account, or validates full bank details when started', () => {
+    expect(
+      createGroupSchema.safeParse({
+        name: 'Tổ 22',
+        area: '',
+        code: 'TO22',
+        bankBin: '',
+        accountNo: '',
+        accountName: '',
+      }).success,
+    ).toBe(true);
+    expect(
+      createGroupSchema.safeParse({
+        name: 'Tổ 22',
+        area: '',
+        code: 'TO22',
+        bankBin: '',
+        accountNo: '12345678',
+        accountName: '',
+      }).success,
+    ).toBe(false);
   });
 });

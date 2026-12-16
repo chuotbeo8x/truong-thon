@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { CheckCheck, Gauge, Lock, Search } from '@/components/ui/icons';
+import { CheckCheck, Copy, Gauge, Lock, Search } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -29,9 +29,11 @@ import {
   meterDueFor,
   meterReadHouseholdIds,
   removeVietnameseMarks,
+  unpaidHouseNumbers,
   type MeterBill,
 } from '@/core';
 import type { CollectionDetail, HouseholdRow, Payment } from '@/data';
+import { hasPendingMeterReadings, pendingBillPhotoCounts } from '@/data/outbox';
 import { useCollectionLine } from '@/features/fund/collection-line';
 import { cumulativeSurplus, meterBillOf, owingHouseholds } from '@/features/fund/meter';
 import {
@@ -44,12 +46,15 @@ import {
   useSetExempt,
 } from '@/features/fund/fund';
 import { PaymentSheet, recordedText } from '@/features/fund/payment-sheet';
-import { ShareButton } from '@/features/share/share-button';
-import { collectionPageUrl } from '@/lib/links';
+import { ReceiptPhotos } from '@/features/fund/receipt-photos';
 import { useGroup } from '@/features/groups/groups';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useHouseholds } from '@/features/households/households';
+import { useOutbox } from '@/features/offline/offline';
+import { ShareButton } from '@/features/share/share-button';
+import { copyText } from '@/lib/clipboard';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
+import { collectionPageUrl } from '@/lib/links';
 
 type Filter = 'unpaid' | 'paid' | 'exempt';
 
@@ -74,9 +79,12 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
   const toast = useToast();
   const groupId = useGroupId();
   const group = useGroup(groupId);
+  const outbox = useOutbox();
   const line = useCollectionLine();
   const { collection, payments, exemptIds } = detail;
   const collections = useCollections(groupId);
+  const meterOffline = hasPendingMeterReadings(outbox, collection.id);
+  const pendingPhotos = pendingBillPhotoCounts(outbox)[collection.id] ?? 0;
   const bill = useMemo(() => meterBillOf(collection), [collection]);
   const owing = useMemo(() => owingHouseholds(collection, households), [collection, households]);
   const dueOf = (householdId: string) => (bill ? meterDueFor(bill, householdId) : null);
@@ -179,12 +187,21 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
           <Text variant="muted">{t('collection.exemptCount', { count: status.exempt.length })}</Text>
         ) : null}
       </Card>
+      {meterOffline ? (
+        <Card className="border-warning/40 bg-warning/10">
+          <Text variant="muted" tone="warning">
+            {t('meter.readingsOfflineBanner')}
+          </Text>
+        </Card>
+      ) : null}
       {bill && collection.meter ? (
         <MeterSummary
           bill={bill}
           unit={collection.meter.unit}
           surplusTotal={cumulativeSurplus(collection, collections.data ?? [collection])}
           notRead={households.length - readCount}
+          billPhotos={collection.meter.billPhotos ?? []}
+          pendingPhotos={pendingPhotos}
           onRead={
             can(role, 'meter.read') && !locked
               ? () =>
@@ -309,6 +326,25 @@ function CollectionBody({ detail, households }: { detail: CollectionDetail; hous
       <View className="gap-2">
         {group.data ? (
           <ShareButton url={collectionPageUrl(group.data.slug, collection.id)} text={collection.name} />
+        ) : null}
+        {group.data && status.unpaid.length > 0 ? (
+          <Button
+            variant="secondary"
+            icon={Copy}
+            label={t('collection.copyUnpaid', { count: status.unpaid.length })}
+            onPress={() => {
+              const body = t('collection.unpaidReminderBody', {
+                group: group.data!.name,
+                collection: collection.name,
+                count: status.unpaid.length,
+                houses: unpaidHouseNumbers(status.unpaid).join(', '),
+                url: collectionPageUrl(group.data!.slug, collection.id),
+              });
+              void copyText(body).then((ok) => {
+                if (ok) toast(t('collection.copiedUnpaid'));
+              });
+            }}
+          />
         ) : null}
         <Button
           variant="secondary"
@@ -437,12 +473,16 @@ function MeterSummary({
   unit,
   surplusTotal,
   notRead,
+  billPhotos = [],
+  pendingPhotos = 0,
   onRead,
 }: {
   bill: MeterBill;
   unit: string;
   surplusTotal: number | null;
   notRead: number;
+  billPhotos?: string[];
+  pendingPhotos?: number;
   onRead?: () => void;
 }) {
   const { t } = useTranslation();
@@ -469,6 +509,12 @@ function MeterSummary({
           <Text className="font-semibold tabular-nums">{value}</Text>
         </View>
       ))}
+      {billPhotos.length > 0 ? <ReceiptPhotos photos={billPhotos} /> : null}
+      {pendingPhotos > 0 ? (
+        <Text variant="muted" tone="warning">
+          {t('meter.billPhotosWaiting', { count: pendingPhotos })}
+        </Text>
+      ) : null}
       {notRead > 0 ? (
         <Text variant="muted" tone="warning">
           {t('meter.notReadCount', { n: notRead })}

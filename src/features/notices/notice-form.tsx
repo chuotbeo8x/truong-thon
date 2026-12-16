@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { z } from 'zod';
 
 import { DateField, SwitchField, TextField } from '@/components/form';
 import { Button, Screen, Section, Text } from '@/components/ui';
+import { ChevronDown, ChevronUp } from '@/components/ui/icons';
 import { LIMITS, noticeSchema, type NoticeInput } from '@/core';
 import type { Notice } from '@/data';
 import { useErrorText } from '@/hooks/use-error-text';
@@ -51,6 +54,7 @@ export function NoticeForm({
   const { t } = useTranslation();
   const errorText = useErrorText();
   const meeting = initial?.meetingAt ? toLocalDayAndTime(initial.meetingAt) : null;
+  const [showMore, setShowMore] = useState(() => !!initial?.meetingAt);
   const { control, handleSubmit } = useForm({
     resolver: zodResolver(formSchema),
     mode: 'onBlur',
@@ -63,7 +67,7 @@ export function NoticeForm({
       meetingTime: meeting?.time ?? '',
     },
   });
-  const hasMeeting = useWatch({ control, name: 'hasMeeting' });
+  const [hasMeeting, needsAck] = useWatch({ control, name: ['hasMeeting', 'needsAck'] });
 
   const submit = handleSubmit((value) => {
     const time = parseHourMinute(value.meetingTime);
@@ -94,20 +98,41 @@ export function NoticeForm({
           multiline
           maxLength={LIMITS.noticeBodyMax}
         />
-        <SwitchField control={control} name="hasMeeting" label={t('notice.hasMeeting')} />
-        {hasMeeting ? (
+        <View className="gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={showMore ? ChevronUp : ChevronDown}
+            label={t('notice.moreOptions')}
+            onPress={() => setShowMore((v) => !v)}
+          />
+          {!showMore ? (
+            <Text variant="caption" className="text-center">
+              {t('notice.moreOptionsSummary', {
+                meeting: hasMeeting ? t('notice.withMeetingShort') : t('notice.noMeetingShort'),
+                ack: needsAck ? t('notice.withAckShort') : t('notice.noAckShort'),
+              })}
+            </Text>
+          ) : null}
+        </View>
+        {showMore ? (
           <>
-            <DateField control={control} name="meetingDay" label={t('notice.meetingDay')} />
-            <TextField
-              control={control}
-              name="meetingTime"
-              label={t('notice.meetingTime')}
-              placeholder={t('notice.timeExample')}
-              inputMode="numeric"
-            />
+            <SwitchField control={control} name="hasMeeting" label={t('notice.hasMeeting')} />
+            {hasMeeting ? (
+              <>
+                <DateField control={control} name="meetingDay" label={t('notice.meetingDay')} />
+                <TextField
+                  control={control}
+                  name="meetingTime"
+                  label={t('notice.meetingTime')}
+                  placeholder={t('notice.timeExample')}
+                  inputMode="numeric"
+                />
+              </>
+            ) : null}
+            <SwitchField control={control} name="needsAck" label={t('notice.needsAck')} hint={t('notice.needsAckHint')} />
           </>
         ) : null}
-        <SwitchField control={control} name="needsAck" label={t('notice.needsAck')} hint={t('notice.needsAckHint')} />
       </Section>
       {error ? (
         <Text tone="danger" role="alert">

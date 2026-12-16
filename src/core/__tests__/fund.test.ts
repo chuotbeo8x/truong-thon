@@ -1,4 +1,4 @@
-import { contributedHouseNumbers, householdStatuses, isValidAmount, summarizeFund } from '../fund';
+import { contributedHouseNumbers, householdStatuses, isValidAmount, summarizeFund, unpaidHouseNumbers } from '../fund';
 
 describe('summarizeFund', () => {
   it('adds up and flags spending over collections', () => {
@@ -59,5 +59,11 @@ describe('isValidAmount', () => {
     [1500.5, false],
   ])('%d -> %s', (amount, ok) => {
     expect(isValidAmount(amount)).toBe(ok);
+  });
+});
+
+describe('unpaidHouseNumbers', () => {
+  it('sorts unpaid houses in street order', () => {
+    expect(unpaidHouseNumbers([{ houseNo: '10' }, { houseNo: '2A' }, { houseNo: '2' }])).toEqual(['2', '2A', '10']);
   });
 });

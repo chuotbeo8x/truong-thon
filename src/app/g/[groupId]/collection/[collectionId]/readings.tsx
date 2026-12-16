@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -20,7 +20,7 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
-import { Gauge, TriangleAlert } from '@/components/ui/icons';
+import { ChevronDown, ChevronUp, Gauge, TriangleAlert } from '@/components/ui/icons';
 import {
   computeMeterBill,
   findAnomalousReadings,
@@ -29,12 +29,21 @@ import {
   type MeterReadingsInput,
 } from '@/core';
 import type { Collection, HouseholdRow } from '@/data';
-import { useCollection, useSaveMeterReadings } from '@/features/fund/fund';
+import { hasPendingMeterReadings, pendingBillPhotoCounts } from '@/data/outbox';
+import {
+  useAddCollectionBillPhoto,
+  useCollection,
+  useRemoveCollectionBillPhoto,
+  useSaveMeterReadings,
+} from '@/features/fund/fund';
+import { ReceiptPhotoPicker } from '@/features/fund/receipt-photos';
 import { useGroupId } from '@/features/groups/use-group-id';
 import { useHouseholds } from '@/features/households/households';
+import { useOutbox } from '@/features/offline/offline';
 import { useErrorText } from '@/hooks/use-error-text';
 import { toAppError } from '@/lib/errors';
 import { formatMoney } from '@/lib/format';
+import { STORAGE_KEYS, storage } from '@/lib/storage';
 
 /** This month's bill and every house's old and new meter readings, with the amounts worked out as they are typed. */
 export default function ReadingsScreen() {
@@ -77,10 +86,19 @@ function ReadingsForm({
   const toast = useToast();
   const errorText = useErrorText();
   const groupId = useGroupId();
+  const outbox = useOutbox();
   const save = useSaveMeterReadings(groupId, collection.id);
+  const addPhoto = useAddCollectionBillPhoto(groupId, collection.id);
+  const removePhoto = useRemoveCollectionBillPhoto(groupId, collection.id);
   const [editPrev, setEditPrev] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftLoadedRef = useRef<string | null>(null);
   const meter = collection.meter!;
   const unit = meter.unit;
+  const billPhotos = meter.billPhotos ?? [];
+  const pendingPhotos = pendingBillPhotoCounts(outbox)[collection.id] ?? 0;
+  const meterOffline = hasPendingMeterReadings(outbox, collection.id);
+  const [showPhotos, setShowPhotos] = useState(() => billPhotos.length > 0 || pendingPhotos > 0);
 
   const defaultValues = useMemo<MeterReadingsInput>(() => {
     const byId = new Map(meter.readings.filter((r) => r.householdId).map((r) => [r.householdId!, r]));
@@ -98,15 +116,64 @@ function ReadingsForm({
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    reset,
+    setValue,
+    formState: { errors, isDirty },
   } = useForm({ resolver: zodResolver(meterReadingsSchema), mode: 'onBlur', defaultValues });
   const [billAmount, otherBills, readings] = useWatch({ control, name: ['billAmount', 'otherBills', 'readings'] });
-  const normalizedReadings = (readings ?? []).map((r, i) => ({
-    ...r,
-    householdId: r.householdId ?? households[i]?.id ?? null,
-    prev: r.prev ?? null,
-    curr: r.curr ?? null,
-  }));
+  const normalizedReadings = useMemo(
+    () =>
+      (readings ?? []).map((r, i) => ({
+        ...r,
+        householdId: r.householdId ?? households[i]?.id ?? null,
+        prev: r.prev ?? null,
+        curr: r.curr ?? null,
+      })),
+    [households, readings],
+  );
+
+  // Restore unsaved readings draft from this device once per collection screen visit.
+  useEffect(() => {
+    if (draftLoadedRef.current === collection.id) return;
+    draftLoadedRef.current = collection.id;
+    let active = true;
+    void storage.get<MeterReadingsInput>(STORAGE_KEYS.meterDraft(collection.id)).then((draft) => {
+      if (!active || !draft) return;
+      const byId = new Map(draft.readings.filter((r) => r.householdId).map((r) => [r.householdId!, r]));
+      reset({
+        billAmount: draft.billAmount ?? defaultValues.billAmount,
+        otherBills: draft.otherBills ?? defaultValues.otherBills,
+        readings: defaultValues.readings.map((row) => {
+          const hit = row.householdId ? byId.get(row.householdId) : undefined;
+          return hit ? { ...row, prev: hit.prev ?? row.prev, curr: hit.curr ?? row.curr } : row;
+        }),
+      });
+      setDraftRestored(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [collection.id, defaultValues, reset]);
+
+  // Persist local draft while typing so switching apps or losing battery drops nothing.
+  useEffect(() => {
+    if (!isDirty) return;
+    const timer = setTimeout(() => {
+      void storage.set(STORAGE_KEYS.meterDraft(collection.id), {
+        billAmount: billAmount ?? null,
+        otherBills: otherBills ?? null,
+        readings: normalizedReadings,
+      });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [billAmount, collection.id, isDirty, normalizedReadings, otherBills]);
+
+  const discardDraft = () => {
+    setDraftRestored(false);
+    reset(defaultValues);
+    void storage.remove(STORAGE_KEYS.meterDraft(collection.id));
+  };
+
   const bill = computeMeterBill({
     charges: meter.charges,
     billAmount: billAmount ?? null,
@@ -118,13 +185,32 @@ function ReadingsForm({
 
   const submit = handleSubmit((value) =>
     save.mutate(value, {
-      onSuccess: () => {
-        toast(t('meter.readingsSaved'));
+      onSuccess: (sent) => {
+        void storage.remove(STORAGE_KEYS.meterDraft(collection.id));
+        setDraftRestored(false);
+        toast(sent ? t('meter.readingsSaved') : t('meter.readingsWaiting'));
         if (router.canGoBack()) router.back();
         else router.replace(backTo as never);
       },
     }),
   );
+
+  const handlePhotosChange = (next: string[]) => {
+    if (next.length > billPhotos.length) {
+      const added = next[next.length - 1];
+      if (!added) return;
+      addPhoto.mutate(added, {
+        onSuccess: (sent) => {
+          if (!sent) toast(t('meter.billPhotosWaiting', { count: pendingPhotos + 1 }));
+        },
+      });
+      return;
+    }
+    const removed = billPhotos.filter((photo) => !next.includes(photo));
+    for (const url of removed) removePhoto.mutate(url);
+  };
+
+  const showOtherBills = meter.charges.length > 0 || otherBills != null || meter.otherBills != null;
 
   const summary: [string, string][] = [
     [t('meter.totalUnits'), `${bill.totalUnits} ${unit}`],
@@ -141,6 +227,25 @@ function ReadingsForm({
       backTo={backTo}
       footer={<Button label={t('meter.saveReadings')} loading={save.isPending} onPress={() => void submit()} />}
     >
+      {meterOffline ? (
+        <Card className="border-warning/40 bg-warning/10">
+          <Text variant="muted" tone="warning">
+            {t('meter.readingsOfflineBanner')}
+          </Text>
+        </Card>
+      ) : null}
+
+      {draftRestored ? (
+        <Card className="border-primary/30 bg-primary/5">
+          <View className="flex-row items-center justify-between gap-2">
+            <Text variant="muted" className="flex-1">
+              {t('meter.draftRestored')}
+            </Text>
+            <Button size="sm" variant="ghost" label={t('meter.discardDraft')} onPress={discardDraft} />
+          </View>
+        </Card>
+      ) : null}
+
       <Section>
         <MoneyField
           control={control}
@@ -149,13 +254,37 @@ function ReadingsForm({
           hint={t('meter.billAmountHint', { unit })}
           optional
         />
-        <MoneyField
-          control={control}
-          name="otherBills"
-          label={t('meter.otherBills')}
-          hint={t('meter.otherBillsHint')}
-          optional
+        {showOtherBills ? (
+          <MoneyField
+            control={control}
+            name="otherBills"
+            label={t('meter.otherBills')}
+            hint={t('meter.otherBillsHint')}
+            optional
+          />
+        ) : null}
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={showPhotos ? ChevronUp : ChevronDown}
+          label={t('meter.billPhotosToggle')}
+          onPress={() => setShowPhotos((v) => !v)}
         />
+        {showPhotos ? (
+          <View className="gap-2">
+            <ReceiptPhotoPicker
+              label={t('meter.billPhotosTitle')}
+              hint={t('meter.billPhotosHint')}
+              value={billPhotos}
+              onChange={handlePhotosChange}
+            />
+            {pendingPhotos > 0 ? (
+              <Text variant="muted" tone="warning">
+                {t('meter.billPhotosWaiting', { count: pendingPhotos })}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </Section>
 
       <Card>
@@ -251,9 +380,22 @@ function ReadingsForm({
                     </View>
                   </View>
                   {rowError || below ? (
-                    <Text variant="muted" tone="danger" role="alert">
-                      {rowError ? errorText(rowError) : t('meter.belowPrev')}
-                    </Text>
+                    <View className="gap-2">
+                      <Text variant="muted" tone="danger" role="alert">
+                        {rowError ? errorText(rowError) : t('meter.belowPrev')}
+                      </Text>
+                      {below ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          label={t('meter.meterReplaced')}
+                          onPress={() => {
+                            setEditPrev(true);
+                            setValue(`readings.${index}.prev`, 0, { shouldDirty: true, shouldValidate: true });
+                          }}
+                        />
+                      ) : null}
+                    </View>
                   ) : hasSpike ? (
                     <Text variant="muted" tone="warning" className="tabular-nums">
                       {t('meter.spikeRow', { used: units, unit })}

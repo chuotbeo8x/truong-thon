@@ -105,4 +105,25 @@ describe('collections by meter reading (sample data)', () => {
     expect(m2.readings.find((r) => r.householdId === h1!.id)).toMatchObject({ prev: 250, curr: null });
     expect(m2.readings.find((r) => r.householdId === h2!.id)).toMatchObject({ prev: 75, curr: null });
   });
+
+  it('adds and removes utility bill photos on meter collections and rotates group slug', async () => {
+    const data = createDemoSource();
+    await data.signIn();
+    const g = await data.createGroup({ name: 'Tổ 88', area: '', code: 'TO88' });
+    expect(g.bankBin).toBe('');
+    const newSlug = await data.rotatePublicSlug(g.id);
+    expect(newSlug).not.toBe(g.slug);
+    await expect(data.getPublicPage(g.slug)).rejects.toThrow('not_found');
+    expect((await data.getPublicPage(newSlug)).group.name).toBe('Tổ 88');
+
+    const [water] = await data.listMeterTemplates('g1');
+    const id = await data.createMeterMonth('g1', water!.id, 'Tiền nước tháng 3/2027');
+    await data.addCollectionBillPhoto('g1', id, 'data:image/jpeg;base64,bill1', 'b1');
+    await data.addCollectionBillPhoto('g1', id, 'data:image/jpeg;base64,bill1', 'b1');
+    expect((await data.getCollection('g1', id)).collection.meter?.billPhotos).toEqual([
+      'data:image/jpeg;base64,bill1',
+    ]);
+    await data.removeCollectionBillPhoto('g1', id, 'data:image/jpeg;base64,bill1');
+    expect((await data.getCollection('g1', id)).collection.meter?.billPhotos).toEqual([]);
+  });
 });

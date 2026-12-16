@@ -30,10 +30,13 @@ export interface AppError {
   fields?: Record<string, string>;
 }
 
-// Words raised by the database (supabase/migrations) -> screen messages.
-const DATABASE_CODES: Record<string, AppErrorKey> = {
+// Words raised by server functions and rules -> screen messages.
+const SERVER_CODES: Record<string, AppErrorKey> = {
   not_signed_in: 'notSignedIn',
+  unauthenticated: 'notSignedIn',
   sign_in_cancelled: 'signInCancelled',
+  'auth/popup-closed-by-user': 'signInCancelled',
+  'auth/cancelled-popup-request': 'signInCancelled',
   leader_only: 'leaderOnly',
   collection_locked: 'collectionLocked',
   limit_households: 'limitHouseholds',
@@ -65,13 +68,13 @@ const PERMANENT_OUTBOX_ERRORS: ReadonlySet<AppErrorKey> = new Set([
   'householdNoticeNeeded',
 ]);
 
-function fromMessage(message: string): AppErrorKey | null {
-  for (const [code, key] of Object.entries(DATABASE_CODES)) {
-    if (message.includes(code)) return key;
+function fromText(text: string): AppErrorKey | null {
+  for (const [code, key] of Object.entries(SERVER_CODES)) {
+    if (text.includes(code)) return key;
   }
   if (
-    /network|fetch failed|failed to fetch|timeout|timed out|abort|econnrefused|econnreset|socket|502|503|504|bad gateway|service unavailable/i.test(
-      message,
+    /network|fetch failed|failed to fetch|timeout|timed out|deadline-exceeded|unavailable|network-request-failed|abort|econnrefused|econnreset|socket|502|503|504|bad gateway|service unavailable/i.test(
+      text,
     )
   ) {
     return 'network';
@@ -85,11 +88,13 @@ export function toAppError(error: unknown): AppError {
     for (const issue of error.issues) fields[issue.path.join('.')] = issue.message;
     return { key: 'invalidInput', fields };
   }
-  const message =
-    typeof error === 'object' && error !== null && 'message' in error
-      ? String((error as { message: unknown }).message)
-      : '';
-  return { key: fromMessage(message) ?? 'unknown' };
+  if (typeof error === 'object' && error !== null) {
+    const code = 'code' in error ? String((error as { code: unknown }).code) : '';
+    const message = 'message' in error ? String((error as { message: unknown }).message) : '';
+    const combined = `${code} ${message}`.trim();
+    return { key: fromText(combined) ?? 'unknown' };
+  }
+  return { key: 'unknown' };
 }
 
 /** True only when the server/domain explicitly rejected an outbox item so retrying later cannot succeed. */

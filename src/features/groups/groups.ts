@@ -17,7 +17,7 @@ export function useGroup(groupId: string) {
 export function useCreateGroup() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: GroupInput & FundAccountInput) => data.createGroup(input),
+    mutationFn: (input: GroupInput & Partial<FundAccountInput>) => data.createGroup(input),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.groups }),
   });
 }
@@ -32,6 +32,10 @@ export function useConfirmHouseholdNotice(groupId: string) {
 
 export function useUpdateFundAccount(groupId: string) {
   return useGroupMutation(groupId, (input: FundAccountInput) => data.updateFundAccount(groupId, input));
+}
+
+export function useRotatePublicSlug(groupId: string) {
+  return useGroupMutation(groupId, () => data.rotatePublicSlug(groupId));
 }
 
 export function useDeleteGroup(groupId: string) {

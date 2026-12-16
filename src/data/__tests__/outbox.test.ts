@@ -1,6 +1,8 @@
 import type { CollectionDetail, NoticeDetail } from '../types';
 import {
   createOutbox,
+  hasPendingMeterReadings,
+  pendingBillPhotoCounts,
   pendingPhotoCounts,
   withPendingCollection,
   withPendingNotice,
@@ -215,5 +217,67 @@ describe('pending changes on screen', () => {
     await box.add(photo('d', 'e2'));
     expect(box.items().map((i) => i.clientId)).toEqual(['a', 'b', 'c', 'd']);
     expect(pendingPhotoCounts(box.items())).toEqual({ e1: 2, e2: 1 });
+  });
+
+  it('replaces older offline meterReadings for the same collection and overlays pending bill/readings', async () => {
+    const box = createOutbox(memoryStore());
+    await box.add({
+      kind: 'meterReadings',
+      clientId: 'm1',
+      groupId: 'g1',
+      collectionId: 'cm1',
+      input: {
+        billAmount: 100_000,
+        otherBills: null,
+        readings: [{ householdId: 'h1', houseNo: '1', prev: 10, curr: 20 }],
+      },
+      at: '2026-12-12T08:00:00.000Z',
+    });
+    await box.add({
+      kind: 'meterReadings',
+      clientId: 'm2',
+      groupId: 'g1',
+      collectionId: 'cm1',
+      input: {
+        billAmount: 150_000,
+        otherBills: 10_000,
+        readings: [{ householdId: 'h1', houseNo: '1', prev: 10, curr: 25 }],
+      },
+      at: '2026-12-12T08:02:00.000Z',
+    });
+    await box.add({
+      kind: 'billPhoto',
+      clientId: 'bp1',
+      groupId: 'g1',
+      collectionId: 'cm1',
+      dataUrl: 'data:image/jpeg;base64,abc',
+      at: '2026-12-12T08:03:00.000Z',
+    });
+
+    expect(box.items().map((i) => i.clientId)).toEqual(['m2', 'bp1']);
+    expect(hasPendingMeterReadings(box.items(), 'cm1')).toBe(true);
+    expect(pendingBillPhotoCounts(box.items())).toEqual({ cm1: 1 });
+
+    const meterDetail: CollectionDetail = {
+      collection: {
+        ...detail.collection,
+        id: 'cm1',
+        kind: 'meter',
+        fixedAmount: null,
+        meter: {
+          templateId: 't1',
+          unit: 'khối',
+          charges: [],
+          billAmount: null,
+          otherBills: null,
+          readings: [{ householdId: 'h1', houseNo: '1', prev: 10, curr: null }],
+        },
+      },
+      payments: [],
+      exemptIds: [],
+    };
+    const overlaid = withPendingCollection(meterDetail, box.items());
+    expect(overlaid.collection.meter?.billAmount).toBe(150_000);
+    expect(overlaid.collection.meter?.readings[0]?.curr).toBe(25);
   });
 });

@@ -51,6 +51,12 @@ export async function sendItem(item: OutboxItem): Promise<void> {
       return;
     case 'photo':
       await data.addExpensePhoto(item.groupId, item.expenseId, item.dataUrl, item.clientId);
+      return;
+    case 'meterReadings':
+      await data.saveMeterReadings(item.groupId, item.collectionId, item.input);
+      return;
+    case 'billPhoto':
+      await data.addCollectionBillPhoto(item.groupId, item.collectionId, item.dataUrl, item.clientId);
   }
 }
 

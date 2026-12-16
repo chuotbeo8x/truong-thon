@@ -7,19 +7,46 @@ import { BeVietnamPro_600SemiBold } from '@expo-google-fonts/be-vietnam-pro/600S
 import { BeVietnamPro_700Bold } from '@expo-google-fonts/be-vietnam-pro/700Bold';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
-import { useState } from 'react';
+import { router, Stack, type ErrorBoundaryProps, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Button, Card, Text, ToastProvider } from '@/components/ui';
+import { Button, Card, Text, ToastProvider, useToast } from '@/components/ui';
 import { OfflineSync } from '@/features/offline/offline-sync';
 import { useAuthSync } from '@/features/session/session';
 import { useAppLanguage } from '@/hooks/use-app-language';
+import { getFirebase } from '@/lib/firebase';
+import { subscribeForegroundPush } from '@/lib/push';
 
 function AuthSync() {
   useAuthSync();
+  return null;
+}
+
+function PushForegroundToast() {
+  const toast = useToast();
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    const client = getFirebase();
+    if (!client) return;
+    return subscribeForegroundPush(client, (payload) => {
+      const message =
+        payload.title && payload.body
+          ? `${payload.title}: ${payload.body}`
+          : payload.title || payload.body || t('push.foregroundTitle');
+      const url = payload.url;
+      toast(
+        message,
+        url && url.startsWith('/')
+          ? { action: { label: t('share.open'), onPress: () => router.push(url as Href) } }
+          : undefined,
+      );
+    });
+  }, [t, toast]);
+
   return null;
 }
 
@@ -65,6 +92,7 @@ export default function RootLayout() {
         <ToastProvider>
           <Stack screenOptions={{ headerShown: false }} />
           <OfflineSync />
+          <PushForegroundToast />
         </ToastProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

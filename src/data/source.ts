@@ -23,9 +23,9 @@ import type {
   FamilyEvent,
   Group,
   Helper,
+  HelperInvite,
   HouseholdRow,
   ImportItem,
-  HelperInvite,
   LeadershipInvite,
   LeadershipOffer,
   MeterTemplate,
@@ -36,6 +36,7 @@ import type {
   PublicCollection,
   PublicHouse,
   PublicPage,
+  PushSubscriptionTarget,
   RemovedFamilyEvent,
   User,
   VoteResult,
@@ -57,11 +58,13 @@ export interface DataSource {
   // Groups
   listMyGroups(): Promise<Group[]>;
   getGroup(groupId: string): Promise<Group>;
-  createGroup(input: GroupInput & FundAccountInput): Promise<Group>;
+  createGroup(input: GroupInput & Partial<FundAccountInput>): Promise<Group>;
   updateGroup(groupId: string, input: GroupInput): Promise<void>;
   /** Leader confirms the households were told what the group keeps about them. Done once; households can be added after. */
   confirmHouseholdNotice(groupId: string): Promise<void>;
   updateFundAccount(groupId: string, input: FundAccountInput): Promise<void>;
+  /** Generates a fresh random public link slug for this group and retires the old one immediately. */
+  rotatePublicSlug(groupId: string): Promise<string>;
   deleteGroup(groupId: string, typedName: string): Promise<void>;
   /** Groups this leader deleted in the last 30 days, which can still be brought back. */
   listDeletedGroups(): Promise<DeletedGroup[]>;
@@ -104,6 +107,9 @@ export interface DataSource {
   /** A new month from a template: old readings come from the template's last month. Returns the collection's id. */
   createMeterMonth(groupId: string, templateId: string, name: string): Promise<string>;
   saveMeterReadings(groupId: string, collectionId: string, input: MeterReadingsInput): Promise<void>;
+  /** Adds a photo of the total utility bill to a meter collection. Idempotent on `clientId`. */
+  addCollectionBillPhoto(groupId: string, collectionId: string, dataUrl: string, clientId: string): Promise<void>;
+  removeCollectionBillPhoto(groupId: string, collectionId: string, photoUrl: string): Promise<void>;
   /**
    * `clientId` is made on the phone. Sending the same one twice (after an offline retry)
    * saves the payment once and returns the same id.
@@ -147,6 +153,10 @@ export interface DataSource {
     lastFour: string,
     consent: boolean,
   ): Promise<AckResult>;
+
+  // Push notifications (FCM Web Push for residents and group members)
+  registerPushToken(target: PushSubscriptionTarget): Promise<void>;
+  unregisterPushToken(target: PushSubscriptionTarget): Promise<void>;
 
   // Việc chung (docs/features/viec-chung.md)
   listPolls(groupId: string): Promise<PollSummary[]>;

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { HandCoins, Megaphone, Receipt, ShieldCheck } from '@/components/ui/icons';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -25,7 +25,8 @@ import { FundSummary } from '@/features/fund/fund-summary';
 import { ReceiptPhotos } from '@/features/fund/receipt-photos';
 import { NoticeCard } from '@/features/notices/notice-card';
 import { DemoBanner } from '@/features/public/demo-banner';
-import { usePublicHouses, usePublicPage } from '@/features/public/public';
+import { usePublicHouses, usePublicPage, useRememberVisitedGroup } from '@/features/public/public';
+import { PublicPushCard } from '@/features/public/push-card';
 import { formatDate, formatMoney } from '@/lib/format';
 
 /** What every household sees, with no sign-in: notices first, then where the group's money went. */
@@ -38,6 +39,10 @@ export default function PublicGroupScreen() {
 function PublicBody({ page }: { page: PublicPage }) {
   const { t } = useTranslation();
   const { group, notices, collections, expenses, fund, polls, rosters } = page;
+  const rememberVisited = useRememberVisitedGroup();
+  useEffect(() => {
+    rememberVisited({ slug: group.slug, name: group.name, area: group.area });
+  }, [group.area, group.name, group.slug, rememberVisited]);
   const nothing =
     notices.length === 0 && collections.length === 0 && expenses.length === 0 && polls.length === 0 && rosters.length === 0;
   return (
@@ -132,6 +137,8 @@ function PublicBody({ page }: { page: PublicPage }) {
           </ListGroup>
         </Section>
       ) : null}
+
+      <PublicPushCard slug={group.slug} groupName={group.name} />
 
       <ListGroup>
         <ListItem

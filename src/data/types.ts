@@ -74,7 +74,20 @@ export interface MeterSetup {
   billAmount: number | null;
   otherBills: number | null;
   readings: MeterReadingRow[];
+  /** Optional photos of the utility company's summary bill, at most LIMITS.photosPerExpense. */
+  billPhotos?: string[];
 }
+
+export interface RecentGroup {
+  slug: string;
+  name: string;
+  area: string;
+  visitedAt: string;
+}
+
+export type PushSubscriptionTarget =
+  | { scope: 'public'; slug: string; token: string }
+  | { scope: 'member'; groupId: string; token: string };
 
 export interface CollectionSummary extends Collection {
   paidCount: number;

@@ -6,7 +6,7 @@ const i18next = require('eslint-plugin-i18next');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', '.expo/*', 'supabase/*'],
+    ignores: ['dist/*', '.expo/*', 'functions/*', 'public/*'],
   },
   {
     // Screens and components must not hold visible text: it goes in src/locales.

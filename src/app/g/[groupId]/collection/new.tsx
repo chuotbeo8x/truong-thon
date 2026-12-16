@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DateField, MoneyField, SwitchField, TextField } from '@/components/form';
 import { Button, ChoiceGroup, FormField, Screen, Section, Text, useToast } from '@/components/ui';
+import { ChevronDown, ChevronUp } from '@/components/ui/icons';
 import { LIMITS, collectionSchema } from '@/core';
 import { useCreateCollection } from '@/features/fund/fund';
 import { MeterTemplates } from '@/features/fund/meter-templates';
@@ -24,6 +25,7 @@ export default function NewCollectionScreen() {
   const group = useGroup(groupId);
   const create = useCreateCollection(groupId);
   const [mode, setMode] = useState<Mode>('fixed');
+  const [showMore, setShowMore] = useState(false);
   const { control, handleSubmit, setValue } = useForm({
     resolver: zodResolver(collectionSchema),
     mode: 'onBlur',
@@ -83,13 +85,24 @@ export default function NewCollectionScreen() {
           {mode === 'fixed' ? (
             <MoneyField control={control} name="fixedAmount" label={t('collection.amountEach')} />
           ) : null}
-          <DateField control={control} name="dueOn" label={t('collection.due')} optional />
-          <SwitchField
-            control={control}
-            name="showAmounts"
-            label={t('collection.showAmounts')}
-            hint={t('collection.showAmountsHint')}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={showMore ? ChevronUp : ChevronDown}
+            label={showMore ? t('collection.lessOptions') : t('collection.moreOptions')}
+            onPress={() => setShowMore((v) => !v)}
           />
+          {showMore ? (
+            <>
+              <DateField control={control} name="dueOn" label={t('collection.due')} optional />
+              <SwitchField
+                control={control}
+                name="showAmounts"
+                label={t('collection.showAmounts')}
+                hint={t('collection.showAmountsHint')}
+              />
+            </>
+          ) : null}
         </Section>
       )}
       {create.error && mode !== 'meter' ? (

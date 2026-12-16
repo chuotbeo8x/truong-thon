@@ -1,21 +1,21 @@
-import { getSupabase } from '@/lib/supabase';
+import { getFirebase } from '@/lib/firebase';
 
 import { createDemoSource } from './demo/demo-source';
+import { createFirebaseSource } from './firebase/firebase-source';
 import type { DataSource } from './source';
-import { createSupabaseSource } from './supabase/supabase-source';
 
 export type * from './types';
 export type { DataSource } from './source';
 
 function pickSource(): DataSource {
-  // EXPO_PUBLIC_DATA=demo keeps the trial build on the sample group even when .env names a server.
+  // EXPO_PUBLIC_DATA=demo keeps the trial build on the sample group even when .env names a Firebase project.
   if (process.env.EXPO_PUBLIC_DATA === 'demo') return createDemoSource();
-  const db = getSupabase();
-  return db ? createSupabaseSource(db) : createDemoSource();
+  const firebase = getFirebase();
+  return firebase ? createFirebaseSource(firebase) : createDemoSource();
 }
 
 /**
- * The one switch between sample data and the group's own server. With no server in .env,
+ * The one switch between sample data and Firebase. With no Firebase env configured,
  * every screen runs on the sample group "Tập thể Thanh Niên Xung Kích".
  */
 export const data: DataSource = pickSource();

@@ -48,6 +48,29 @@ export const fundAccountSchema = z.object({
   accountName: z.string().trim().min(1, required).max(LIMITS.nameMax, tooLong),
 });
 
+const optionalBankFields = {
+  bankBin: z.string().trim().default(''),
+  accountNo: z.string().trim().default(''),
+  accountName: z.string().trim().default(''),
+};
+
+function refineOptionalBank(
+  val: { bankBin: string; accountNo: string; accountName: string },
+  ctx: z.RefinementCtx,
+) {
+  if (!val.bankBin && !val.accountNo && !val.accountName) return;
+  const parsed = fundAccountSchema.safeParse(val);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+    }
+  }
+}
+
+export const optionalFundAccountSchema = z.object(optionalBankFields).superRefine(refineOptionalBank);
+
+export const createGroupSchema = groupSchema.extend(optionalBankFields).superRefine(refineOptionalBank);
+
 export const householdSchema = z.object({
   houseNo: z.string().trim().min(1, required).max(LIMITS.houseNoMax, tooLong),
   name: z.string().trim().max(LIMITS.nameMax, tooLong).default(''),
@@ -184,6 +207,7 @@ export const familyEventSchema = z
 
 export type GroupInput = z.input<typeof groupSchema>;
 export type FundAccountInput = z.input<typeof fundAccountSchema>;
+export type CreateGroupInput = z.input<typeof createGroupSchema>;
 export type HouseholdInput = z.input<typeof householdSchema>;
 export type Household = z.output<typeof householdSchema>;
 export type CollectionInput = z.input<typeof collectionSchema>;

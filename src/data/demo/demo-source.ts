@@ -282,7 +282,10 @@ export function createDemoSource(): DataSource {
       const s = await load();
       if (activeGroups(s).length >= LIMITS.groupsPerUser) fail('limit_groups');
       const info = groupSchema.parse(input);
-      const account = fundAccountSchema.parse(input);
+      const hasBank = Boolean(input.bankBin?.trim() || input.accountNo?.trim() || input.accountName?.trim());
+      const account = hasBank
+        ? fundAccountSchema.parse(input)
+        : { bankBin: '', accountNo: '', accountName: '' };
       const id = newId(s, 'g');
       const created: DemoGroup = {
         id,
@@ -327,6 +330,15 @@ export function createDemoSource(): DataSource {
       allow(g, 'group.edit');
       Object.assign(g, fundAccountSchema.parse(input));
       await save();
+    },
+    async rotatePublicSlug(groupId) {
+      const s = await load();
+      const g = group(s, groupId);
+      allow(g, 'group.edit');
+      s.nextId += 1;
+      g.slug = `${g.code.toLowerCase()}-${s.nextId}`;
+      await save();
+      return g.slug;
     },
     async deleteGroup(groupId, typedName) {
       const g = group(await load(), groupId);
@@ -666,6 +678,27 @@ export function createDemoSource(): DataSource {
       };
       await save();
     },
+    async addCollectionBillPhoto(groupId, collectionId, dataUrl) {
+      const g = group(await load(), groupId);
+      allow(g, 'meter.read');
+      const c = collection(g, collectionId);
+      if (!c.meter) fail('not_found');
+      if (c.lockedAt) fail('collection_locked');
+      const photos = c.meter.billPhotos ?? [];
+      if (photos.includes(dataUrl)) return;
+      if (photos.length >= LIMITS.photosPerExpense) fail('limit_photos');
+      c.meter = { ...c.meter, billPhotos: [...photos, dataUrl] };
+      await save();
+    },
+    async removeCollectionBillPhoto(groupId, collectionId, photoUrl) {
+      const g = group(await load(), groupId);
+      allow(g, 'meter.read');
+      const c = collection(g, collectionId);
+      if (!c.meter) fail('not_found');
+      if (c.lockedAt) fail('collection_locked');
+      c.meter = { ...c.meter, billPhotos: (c.meter.billPhotos ?? []).filter((p) => p !== photoUrl) };
+      await save();
+    },
     async setCollectionLocked(groupId, collectionId, locked) {
       const g = group(await load(), groupId);
       allow(g, locked ? 'collection.lock' : 'collection.unlock');
@@ -878,6 +911,12 @@ export function createDemoSource(): DataSource {
       await save();
       return { status: 'ok', houseNo: household.houseNo };
     },
+    async registerPushToken(target) {
+      const s = await load();
+      if (target.scope === 'public') bySlug(s, target.slug);
+      else group(s, target.groupId);
+    },
+    async unregisterPushToken() {},
 
     async listPolls(groupId) {
       const g = group(await load(), groupId);

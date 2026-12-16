@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function groupDoc(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId));
+    }
+
+    function isActiveMember(groupId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/groups/$(groupId))
+        && groupDoc(groupId).data.deletedAt == null
+        && request.auth.uid in groupDoc(groupId).data.memberIds;
+    }
+
+    // Public snapshot: one pre-sanitized document per slug. Zero PII (no names, phones, exemptions, familyEvents).
+    match /publicPages/{slug} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Group document: active members see live groups; leaders also see soft-deleted groups for restore.
+    match /groups/{groupId} {
+      allow read: if signedIn() && (
+        (resource.data.deletedAt == null && request.auth.uid in resource.data.memberIds) ||
+        resource.data.leaderId == request.auth.uid
+      );
+      allow write: if false;
+
+      match /members/{uid} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /households/{householdId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /meterTemplates/{templateId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /collections/{collectionId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /payments/{paymentId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /exemptions/{exemptionId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /expenses/{expenseId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /notices/{noticeId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /acks/{ackId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /polls/{pollId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /votes/{voteId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /rosters/{rosterId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+      match /familyEvents/{eventId} {
+        allow read: if isActiveMember(groupId);
+        allow write: if false;
+      }
+
+      // Server-only subcollections
+      match /formerMembers/{uid} { allow read, write: if false; }
+      match /auditLogs/{logId} { allow read, write: if false; }
+      match /ackAttempts/{householdId} { allow read, write: if false; }
+      match /consents/{householdId} { allow read, write: if false; }
+      match /pushTokens/{tokenHash} { allow read, write: if false; }
+      match /idempotency/{clientId} { allow read, write: if false; }
+    }
+
+    // Top-level server-only collections
+    match /invitations/{token} { allow read, write: if false; }
+    match /slugIndex/{slug} { allow read, write: if false; }
+    match /_emulatorNotifications/{id} { allow read, write: if false; }
+  }
+}

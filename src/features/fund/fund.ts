@@ -60,7 +60,28 @@ export function useCreateMeterTemplate(groupId: string) {
 }
 
 export function useSaveMeterReadings(groupId: string, collectionId: string) {
-  return useGroupMutation(groupId, (input: MeterReadingsInput) => data.saveMeterReadings(groupId, collectionId, input));
+  return useGroupMutation(groupId, (input: MeterReadingsInput) =>
+    sendOrKeep(
+      { kind: 'meterReadings', clientId: newClientId(), groupId, collectionId, input, at: new Date().toISOString() },
+      () => data.saveMeterReadings(groupId, collectionId, input).then(() => true),
+    ),
+  );
+}
+
+export function useAddCollectionBillPhoto(groupId: string, collectionId: string) {
+  return useGroupMutation(groupId, (dataUrl: string) => {
+    const clientId = newClientId();
+    return sendOrKeep(
+      { kind: 'billPhoto', clientId, groupId, collectionId, dataUrl, at: new Date().toISOString() },
+      () => data.addCollectionBillPhoto(groupId, collectionId, dataUrl, clientId).then(() => true),
+    );
+  });
+}
+
+export function useRemoveCollectionBillPhoto(groupId: string, collectionId: string) {
+  return useGroupMutation(groupId, (photoUrl: string) =>
+    data.removeCollectionBillPhoto(groupId, collectionId, photoUrl),
+  );
 }
 
 export function useLockCollection(groupId: string, collectionId: string) {

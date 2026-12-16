@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /receipts/{groupId}/{fileName} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && firestore.exists(/databases/(default)/documents/groups/$(groupId))
+        && firestore.get(/databases/(default)/documents/groups/$(groupId)).data.deletedAt == null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/groups/$(groupId)).data.memberIds
+        && request.resource.size <= 350 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
+  }
+}

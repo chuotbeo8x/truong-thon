@@ -4,7 +4,16 @@
   "start": {
     "tagline": "Your group's notebook",
     "signInGoogle": "Sign in with Google",
-    "lead": "Send notices, collect the fund and keep the household list in one place."
+    "lead": "Send notices, collect the fund and keep the household list in one place.",
+    "recentTitle": "Recently opened groups",
+    "openGroupTitle": "Open your group's page",
+    "openGroupHint": "Paste the link from Zalo or type the group link code.",
+    "openGroupPlaceholder": "Paste link or code...",
+    "openGroupButton": "Open group page",
+    "invalidGroupLink": "That doesn't look like a group link.",
+    "leaderEntry": "For group leaders & helpers",
+    "leaderSheetTitle": "Manage a group",
+    "leaderSheetHint": "Only leaders and helpers sign in with Google. Households open the group link directly and confirm with the last 4 phone digits."
   },
   "tabs": {
     "notices": "Notices",
@@ -86,7 +95,14 @@
     "deleteTitle": "Delete this collection?",
     "deleteBody": "Recorded payments in this collection will also be removed for good.",
     "deleteForever": "Delete for good",
-    "deleted": "Collection deleted"
+    "deleted": "Collection deleted",
+    "copyUnpaid": "Copy unpaid ({{count}})",
+    "unpaidReminderBody": "{{group}} — {{collection}}\nHouses not paid yet ({{count}}): {{houses}}.\nQR payment link: {{url}}",
+    "copiedUnpaid": "Copied unpaid house list for Zalo",
+    "moreOptions": "More options (due date, visibility)",
+    "lessOptions": "Hide extra options",
+    "paidTodayToggle": "Date paid: Today ({{date}}) · Change",
+    "paidDateToggle": "Date paid: {{date}} · Collapse"
   },
   "notice": {
     "ackCount": "Seen: {{acked}}/{{total}} houses",
@@ -126,7 +142,13 @@
     "printHint": "Print this sheet to take round to households that haven't seen it.",
     "printNow": "Print",
     "printOnComputer": "Open this page on a computer to print.",
-    "listTitle": "Recent notices"
+    "listTitle": "Recent notices",
+    "moreOptions": "Meeting & confirmation options",
+    "moreOptionsSummary": "{{meeting}} · {{ack}}",
+    "noMeetingShort": "No meeting",
+    "withMeetingShort": "Includes meeting",
+    "withAckShort": "Households confirm",
+    "noAckShort": "No confirmation needed"
   },
   "public": {
     "ackButton": "Our house has seen this",
@@ -170,7 +192,31 @@
     "whoPaid_other": "{{count}} houses paid",
     "editedShort": "Changed",
     "polls": "Questions",
-    "rosters": "Duty rotas"
+    "rosters": "Duty rotas",
+    "alreadyPaidTitle": "House {{houseNo}} has paid this",
+    "alreadyPaidAmount": "Recorded {{amount}}. No need to transfer again.",
+    "alreadyPaidNoAmount": "Marked as done. No need to transfer again.",
+    "showQrAnyway": "Show QR code anyway",
+    "hideQr": "Hide QR code",
+    "billPhotos": "Utility bill photos"
+  },
+  "push": {
+    "publicTitle": "Get notifications from {{name}}",
+    "publicHint": "Get notified on this device when the leader posts notices or monthly utility bills.",
+    "enable": "Turn on notifications",
+    "enabling": "Turning on...",
+    "enabled": "Notifications enabled on this device",
+    "disable": "Turn off notifications",
+    "disabled": "Notifications turned off on this device",
+    "iosHint": "On iPhone/iPad: tap Share → Add to Home Screen, then open the app icon to enable notifications.",
+    "deniedHint": "Notifications are blocked in this browser. Re-enable permission in site settings.",
+    "unsupportedHint": "This browser doesn't support push notifications.",
+    "memberTitle": "Leader notifications",
+    "memberHint": "Get notified when households confirm notices or funds change.",
+    "memberEnabled": "Leader notifications enabled",
+    "memberDisabled": "Leader notifications disabled",
+    "foregroundTitle": "New notification",
+    "enableFailed": "Couldn't turn on notifications. Please try again."
   },
   "household": {
     "noteHint": "Don't note health, family situation or ID documents.",
@@ -251,7 +297,11 @@
     "accountName": "Account holder",
     "accountNameHint": "As on the card, without accents.",
     "submit": "Create group",
-    "created": "Group created"
+    "created": "Group created",
+    "extraToggle": "Edit area or group code",
+    "extraHint": "Code is auto-generated from the group name. Tap to customize.",
+    "addBankToggle": "Add fund bank account now",
+    "hideBankToggle": "Skip bank account (can add later)"
   },
   "settings": {
     "title": "Group settings",
@@ -268,7 +318,12 @@
     "hint": "Send this link to the group's Zalo chat. Households open it without installing anything.",
     "open": "Open page",
     "copied": "Link copied.",
-    "failed": "Couldn't share. Press and hold the link above to copy it."
+    "failed": "Couldn't share. Press and hold the link above to copy it.",
+    "rotate": "Reset link",
+    "rotateTitle": "Create a new group link?",
+    "rotateBody": "The old link stops working immediately so people outside can't open it. Remember to share the new link in Zalo.",
+    "rotateConfirm": "Create new link",
+    "rotated": "New group link created."
   },
   "print": {
     "houseNo": "House",
@@ -518,7 +573,17 @@
     "createMonthYear": "Make {{month}}/{{year}}",
     "housesHintLocked": "Old readings are filled automatically from last month (or initial readings). Just enter New readings.",
     "editPrev": "Edit old",
-    "lockPrev": "Lock old"
+    "lockPrev": "Lock old",
+    "draftRestored": "Restored your unsaved draft from this device.",
+    "discardDraft": "Discard draft",
+    "readingsWaiting": "Readings saved locally — will sync when online.",
+    "readingsOfflineBanner": "Meter readings are queued offline and will sync automatically.",
+    "meterReplaced": "Set old = 0 (meter replaced)",
+    "billPhotosToggle": "Attach utility bill photo (optional)",
+    "billPhotosTitle": "Original utility bill photos",
+    "billPhotosHint": "Households can view these photos to verify the total bill amount.",
+    "billPhotosWaiting_one": "{{count}} bill photo waiting to sync.",
+    "billPhotosWaiting_other": "{{count}} bill photos waiting to sync."
   },
   "poll": {
     "title": "Question",

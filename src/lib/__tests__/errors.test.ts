@@ -13,6 +13,9 @@ describe('toAppError', () => {
     expect(toAppError(new Error('Failed to fetch')).key).toBe('network');
     expect(toAppError(new Error('503 Service Unavailable')).key).toBe('network');
     expect(toAppError(new Error('AbortError: request aborted')).key).toBe('network');
+    expect(toAppError({ code: 'functions/unavailable', message: 'unavailable' }).key).toBe('network');
+    expect(toAppError({ code: 'auth/popup-closed-by-user', message: 'cancelled' }).key).toBe('signInCancelled');
+    expect(toAppError({ code: 'functions/unauthenticated', message: 'unauthenticated' }).key).toBe('notSignedIn');
     expect(toAppError('???').key).toBe('unknown');
   });
 

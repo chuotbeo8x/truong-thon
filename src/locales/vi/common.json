@@ -4,7 +4,16 @@
   "start": {
     "tagline": "Sổ tay của tổ",
     "signInGoogle": "Đăng nhập bằng Google",
-    "lead": "Báo tin, thu quỹ và giữ danh sách hộ ở một chỗ."
+    "lead": "Báo tin, thu quỹ và giữ danh sách hộ ở một chỗ.",
+    "recentTitle": "Tổ đã xem gần đây",
+    "openGroupTitle": "Mở trang của tổ",
+    "openGroupHint": "Dán link từ nhóm Zalo hoặc gõ mã trang tổ.",
+    "openGroupPlaceholder": "Dán link hoặc mã trang...",
+    "openGroupButton": "Mở trang tổ",
+    "invalidGroupLink": "Chưa đúng link hoặc mã trang của tổ.",
+    "leaderEntry": "Dành cho tổ trưởng & người giúp việc",
+    "leaderSheetTitle": "Quản lý tổ",
+    "leaderSheetHint": "Chỉ tổ trưởng và người giúp việc cần đăng nhập bằng Google. Hộ dân mở thẳng link trên để xem và xác nhận bằng 4 số cuối điện thoại."
   },
   "tabs": {
     "notices": "Thông báo",
@@ -86,7 +95,14 @@
     "deleteTitle": "Xoá khoản thu này?",
     "deleteBody": "Các lần ghi nộp trong khoản thu này cũng sẽ mất vĩnh viễn.",
     "deleteForever": "Xoá vĩnh viễn",
-    "deleted": "Đã xoá khoản thu"
+    "deleted": "Đã xoá khoản thu",
+    "copyUnpaid": "Chép DS chưa nộp ({{count}})",
+    "unpaidReminderBody": "{{group}} — {{collection}}\nCác nhà chưa nộp ({{count}}): {{houses}}.\nXem mã QR từng nhà: {{url}}",
+    "copiedUnpaid": "Đã chép danh sách chưa nộp để dán lên Zalo",
+    "moreOptions": "Tuỳ chọn thêm (hạn nộp, hiển thị số tiền)",
+    "lessOptions": "Thu gọn tuỳ chọn",
+    "paidTodayToggle": "Ngày nộp: Hôm nay ({{date}}) · Đổi",
+    "paidDateToggle": "Ngày nộp: {{date}} · Thu gọn"
   },
   "notice": {
     "ackCount": "Đã biết: {{acked}}/{{total}} nhà",
@@ -126,7 +142,13 @@
     "printHint": "In tờ này mang theo khi đi báo các nhà chưa biết.",
     "printNow": "In",
     "printOnComputer": "Mở trang này trên máy tính để in.",
-    "listTitle": "Thông báo gần đây"
+    "listTitle": "Thông báo gần đây",
+    "moreOptions": "Tuỳ chọn họp & xác nhận Đã biết",
+    "moreOptionsSummary": "{{meeting}} · {{ack}}",
+    "noMeetingShort": "Không có lịch họp",
+    "withMeetingShort": "Có lịch họp",
+    "withAckShort": "Các nhà bấm Đã biết",
+    "noAckShort": "Không cần bấm Đã biết"
   },
   "public": {
     "ackButton": "Nhà tôi đã biết",
@@ -170,7 +192,31 @@
     "whoPaid_other": "{{count}} nhà đã nộp",
     "editedShort": "Đã sửa",
     "polls": "Lấy ý kiến",
-    "rosters": "Lịch trực"
+    "rosters": "Lịch trực",
+    "alreadyPaidTitle": "Nhà {{houseNo}} đã nộp xong khoản này",
+    "alreadyPaidAmount": "Đã ghi nhận {{amount}}. Không cần chuyển khoản lại.",
+    "alreadyPaidNoAmount": "Đã ghi nhận hoàn thành. Không cần chuyển khoản lại.",
+    "showQrAnyway": "Vẫn mở mã QR (nộp hộ/bổ sung)",
+    "hideQr": "Ẩn mã QR",
+    "billPhotos": "Ảnh hoá đơn gốc"
+  },
+  "push": {
+    "publicTitle": "Nhận thông báo từ {{name}}",
+    "publicHint": "Khi tổ trưởng đăng thông báo hoặc tiền nước tháng mới, điện thoại sẽ báo ngay.",
+    "enable": "Bật thông báo",
+    "enabling": "Đang bật...",
+    "enabled": "Đang bật thông báo trên máy này",
+    "disable": "Tắt thông báo",
+    "disabled": "Đã tắt thông báo trên máy này",
+    "iosHint": "Trên iPhone/iPad: bấm Chia sẻ (Share) → Thêm vào Màn hình chính, rồi mở từ biểu tượng đó để bật thông báo.",
+    "deniedHint": "Trình duyệt đang chặn thông báo. Hãy bật lại quyền Thông báo trong cài đặt trang web.",
+    "unsupportedHint": "Trình duyệt này chưa hỗ trợ thông báo đẩy.",
+    "memberTitle": "Thông báo cho người quản lý",
+    "memberHint": "Nhận báo đẩy khi có hộ xác nhận đã biết hoặc cập nhật quỹ trong tổ.",
+    "memberEnabled": "Đã bật thông báo quản lý",
+    "memberDisabled": "Đã tắt thông báo quản lý",
+    "foregroundTitle": "Thông báo mới",
+    "enableFailed": "Chưa bật được thông báo. Hãy thử lại."
   },
   "household": {
     "noteHint": "Không ghi sức khoẻ, hoàn cảnh hay giấy tờ tùy thân.",
@@ -251,7 +297,11 @@
     "accountName": "Tên chủ tài khoản",
     "accountNameHint": "Viết như trên thẻ, không dấu.",
     "submit": "Tạo tổ",
-    "created": "Đã tạo tổ"
+    "created": "Đã tạo tổ",
+    "extraToggle": "Sửa khu vực hoặc mã tổ",
+    "extraHint": "Mặc định tự lấy mã từ tên tổ. Bấm để chỉnh nếu muốn.",
+    "addBankToggle": "Thêm tài khoản nhận quỹ ngay",
+    "hideBankToggle": "Bỏ qua phần tài khoản (thêm sau cũng được)"
   },
   "settings": {
     "title": "Cài đặt tổ",
@@ -268,7 +318,12 @@
     "hint": "Gửi link này vào nhóm Zalo của tổ. Các nhà mở là xem được, không cần cài gì.",
     "open": "Xem trang",
     "copied": "Đã chép link.",
-    "failed": "Chưa chia sẻ được. Bạn giữ lâu vào link ở trên để chép nhé."
+    "failed": "Chưa chia sẻ được. Bạn giữ lâu vào link ở trên để chép nhé.",
+    "rotate": "Đổi link mới",
+    "rotateTitle": "Đổi link trang của tổ?",
+    "rotateBody": "Link cũ sẽ ngừng hoạt động ngay để tránh người ngoài nhóm xem. Bạn nhớ gửi lại link mới vào nhóm Zalo nhé.",
+    "rotateConfirm": "Đổi link mới",
+    "rotated": "Đã tạo link trang tổ mới."
   },
   "print": {
     "houseNo": "Số nhà",
@@ -518,7 +573,17 @@
     "createMonthYear": "Tạo tháng {{month}}/{{year}}",
     "housesHintLocked": "Số cũ đã lấy tự động từ kỳ trước (hoặc chỉ số ban đầu). Bạn chỉ cần nhập Số mới.",
     "editPrev": "Sửa số cũ",
-    "lockPrev": "Khoá số cũ"
+    "lockPrev": "Khoá số cũ",
+    "draftRestored": "Đã khôi phục số đang ghi dở trên máy.",
+    "discardDraft": "Xoá bản nháp",
+    "readingsWaiting": "Đã lưu tạm số chỉ số — sẽ tự gửi lên khi có mạng.",
+    "readingsOfflineBanner": "Đang giữ số chỉ số chờ mạng, sẽ tự đồng bộ.",
+    "meterReplaced": "Đặt số cũ = 0 (thay đồng hồ mới)",
+    "billPhotosToggle": "Đính kèm ảnh hoá đơn tổng (tuỳ chọn)",
+    "billPhotosTitle": "Ảnh hoá đơn gốc từ nhà cung cấp",
+    "billPhotosHint": "Các hộ xem được ảnh này để đối chiếu số tiền tổng của kỳ thu.",
+    "billPhotosWaiting_one": "{{count}} ảnh hoá đơn đang chờ mạng gửi lên.",
+    "billPhotosWaiting_other": "{{count}} ảnh hoá đơn đang chờ mạng gửi lên."
   },
   "poll": {
     "title": "Lấy ý kiến",

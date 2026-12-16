@@ -1,4 +1,4 @@
-import type { PaymentInput } from '@/core';
+import type { MeterReadingsInput, PaymentInput } from '@/core';
 import { isPermanentOutboxError } from '@/lib/errors';
 
 import type { CollectionDetail, NoticeDetail } from './types';
@@ -41,19 +41,42 @@ export type OutboxItem =
       expenseId: string;
       dataUrl: string;
       at: string;
+    }
+  | {
+      /** Meter readings & bill saved while offline. */
+      kind: 'meterReadings';
+      clientId: string;
+      groupId: string;
+      collectionId: string;
+      input: MeterReadingsInput;
+      at: string;
+    }
+  | {
+      /** Utility bill photo for a meter collection waiting on the phone. */
+      kind: 'billPhoto';
+      clientId: string;
+      groupId: string;
+      collectionId: string;
+      dataUrl: string;
+      at: string;
     };
 
 /**
- * True when `b` supersedes `a` for the same household target (including payment vs exempt conflicts).
+ * True when `b` supersedes `a` for the same target (including payment vs exempt conflicts).
  * Photos are never replaced.
  */
 function sameTarget(a: OutboxItem, b: OutboxItem): boolean {
-  if (a.kind === 'photo' || b.kind === 'photo') return a.clientId === b.clientId;
+  if (a.kind === 'photo' || b.kind === 'photo' || a.kind === 'billPhoto' || b.kind === 'billPhoto') {
+    return a.clientId === b.clientId;
+  }
   if ((a.kind === 'payment' || a.kind === 'exempt') && (b.kind === 'payment' || b.kind === 'exempt')) {
     return a.collectionId === b.collectionId && a.householdId === b.householdId;
   }
   if (a.kind === 'told' && b.kind === 'told') {
     return a.noticeId === b.noticeId && a.householdId === b.householdId;
+  }
+  if (a.kind === 'meterReadings' && b.kind === 'meterReadings') {
+    return a.collectionId === b.collectionId;
   }
   return false;
 }
@@ -100,7 +123,7 @@ export function createOutbox(store: OutboxStore) {
     },
     async add(item: OutboxItem): Promise<void> {
       await this.load();
-      // A newer change to the same household replaces an older one that hasn't gone yet.
+      // A newer change to the same household/collection replaces an older one that hasn't gone yet.
       await save([...items.filter((x) => !sameTarget(x, item)), item]);
     },
     async clear(): Promise<void> {
@@ -140,9 +163,9 @@ export type Outbox = ReturnType<typeof createOutbox>;
 
 /** The collection as this phone sees it: what the group has, plus changes not sent yet. */
 export function withPendingCollection(detail: CollectionDetail, pending: OutboxItem[]): CollectionDetail {
-  let { payments, exemptIds } = detail;
+  let { collection, payments, exemptIds } = detail;
   for (const item of pending) {
-    if (item.kind === 'payment' && item.collectionId === detail.collection.id) {
+    if (item.kind === 'payment' && item.collectionId === collection.id) {
       if (payments.some((p) => p.householdId === item.householdId)) continue;
       payments = [
         ...payments,
@@ -160,15 +183,34 @@ export function withPendingCollection(detail: CollectionDetail, pending: OutboxI
         },
       ];
       exemptIds = exemptIds.filter((id) => id !== item.householdId);
-    } else if (item.kind === 'exempt' && item.collectionId === detail.collection.id) {
+    } else if (item.kind === 'exempt' && item.collectionId === collection.id) {
       exemptIds = exemptIds.filter((id) => id !== item.householdId);
       if (item.exempt) {
         exemptIds = [...exemptIds, item.householdId];
         payments = payments.filter((p) => !(p.pending && p.householdId === item.householdId));
       }
+    } else if (item.kind === 'meterReadings' && item.collectionId === collection.id && collection.meter) {
+      const submittedIds = new Set(item.input.readings.map((r) => r.householdId));
+      const keptLeft = collection.meter.readings.filter((r) => !r.householdId || !submittedIds.has(r.householdId));
+      const typed = item.input.readings.flatMap((r) =>
+        r.prev === null && r.curr === null
+          ? []
+          : [{ householdId: r.householdId, houseNo: r.houseNo, prev: r.prev, curr: r.curr }],
+      );
+      collection = {
+        ...collection,
+        meter: {
+          ...collection.meter,
+          billAmount: item.input.billAmount,
+          otherBills: item.input.otherBills,
+          readings: [...keptLeft, ...typed],
+        },
+      };
     }
   }
-  return payments === detail.payments && exemptIds === detail.exemptIds ? detail : { ...detail, payments, exemptIds };
+  return collection === detail.collection && payments === detail.payments && exemptIds === detail.exemptIds
+    ? detail
+    : { collection, payments, exemptIds };
 }
 
 /** The notice's replies as this phone sees them, with "told in person" marks not sent yet. */
@@ -189,4 +231,16 @@ export function pendingPhotoCounts(pending: OutboxItem[]): Record<string, number
   const counts: Record<string, number> = {};
   for (const item of pending) if (item.kind === 'photo') counts[item.expenseId] = (counts[item.expenseId] ?? 0) + 1;
   return counts;
+}
+
+/** How many utility bill photos of each meter collection still wait on this phone. */
+export function pendingBillPhotoCounts(pending: OutboxItem[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of pending) if (item.kind === 'billPhoto') counts[item.collectionId] = (counts[item.collectionId] ?? 0) + 1;
+  return counts;
+}
+
+/** True when a meter collection has saved readings waiting offline. */
+export function hasPendingMeterReadings(pending: OutboxItem[], collectionId: string): boolean {
+  return pending.some((item) => item.kind === 'meterReadings' && item.collectionId === collectionId);
 }

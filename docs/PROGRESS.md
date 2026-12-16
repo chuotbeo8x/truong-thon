@@ -2,17 +2,17 @@
 
 ## Đang dở
 
-- Mọi sửa đổi rà soát bảo mật, nghiệp vụ, UI/UX và cấu hình build GitHub Pages đang nằm trên nhánh `feat/rebuild-v1` (chưa đẩy/merge lên `main`).
-- Cần chạy migration mới `supabase/migrations/20261215000000_harden_rls_and_rpcs.sql` trên dự án Supabase thật / VPS và cấu hình biến môi trường (`EXPO_PUBLIC_*`) nếu triển khai bản nối server lên GitHub Pages.
+- Sẵn sàng triển khai lên Firebase project thật (`npx firebase login && npx firebase use <project-id> && npx firebase deploy`) sau khi điền cấu hình Firebase Web + VAPID key trong `.env.local` và GitHub Actions secrets.
 
 ## Việc tiếp theo
 
-1. Đẩy/merge nhánh `feat/rebuild-v1` khi sẵn sàng thay thế site GitHub Pages hiện tại.
-2. Chạy `20261215000000_harden_rls_and_rpcs.sql` trên Supabase/VPS và cài Supabase trên VPS theo `deploy/vps/README.md` nếu dùng VPS riêng.
-3. Màn kitchen-sink cho bộ component.
-4. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành.
+1. Tạo Firebase project (hoặc chọn project có sẵn), bật Google Sign-In, Firestore, Storage, Hosting và Cloud Messaging Web Push VAPID key, rồi deploy bằng `npx firebase deploy`.
+2. Điền biến môi trường `EXPO_PUBLIC_FIREBASE_*` vào `.env.local` / GitHub Secrets để bật build & deploy tự động qua `.github/workflows/deploy-firebase.yml`.
+3. Nối Sentry trong `src/lib/logger.ts` trước khi phát hành rộng rãi.
 
 ## Đã xong
+
+- 16/12/2026: Chuyển đổi toàn bộ hệ thống từ Supabase + GitHub Pages sang Firebase (`firebase@13.5.1`, Auth Google, Firestore, Cloud Functions v2 `asia-southeast1`, Storage, Hosting + dynamic Open Graph SSR `publicMeta`, scheduled purge 30 ngày `purgeExpiredGroups`, và FCM Web Push cho cả hộ dân ẩn danh lẫn người quản lý). Dọn sạch toàn bộ file/dependency Supabase & GitHub Pages. Tinh giản toàn bộ UX: màn đầu `/` ưu tiên hộ dân mở tổ gần đây hoặc dán link/mã (giấu đăng nhập Google vào sheet), chống nộp trùng VietQR, sao chép nhắc nợ Zalo 1 chạm, tự lưu nháp chỉ số + nút đặt số cũ = 0 khi thay đồng hồ + gửi chỉ số offline + ảnh hoá đơn tổng, thu gọn tuỳ chọn nâng cao khi tạo tổ/khoản thu/thông báo/ghi nộp, và đổi link trang công khai khi cần.
 
 - 12/12/2026: Bỏ bản thử cũ, dựng khung Expo (SDK 58, Expo Router, TypeScript strict), xuất web chạy được.
 - 12/12/2026: Phần lõi `src/core/`: tính quỹ, mã VietQR, nội dung chuyển khoản, dán Excel, kiểm 4 số cuối, khoá 10 phút, quyền theo vai trò, schema form. 43 phép thử.
