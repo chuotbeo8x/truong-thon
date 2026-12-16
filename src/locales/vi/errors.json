@@ -1,0 +1,60 @@
+{
+  "network": "Chưa kết nối được. Thử lại sau ít phút.",
+  "notSignedIn": "Bạn cần đăng nhập lại.",
+  "signInCancelled": "Bạn đã huỷ đăng nhập.",
+  "leaderOnly": "Chỉ tổ trưởng làm được việc này.",
+  "collectionLocked": "Khoản thu này đã khoá. Tổ trưởng mở lại thì mới ghi được.",
+  "limitHouseholds": "Mỗi tổ có tối đa 2.000 hộ.",
+  "limitHelpers": "Mỗi tổ có tối đa 10 người giúp việc.",
+  "limitGroups": "Mỗi tài khoản ở tối đa 3 tổ.",
+  "limitPhotos": "Mỗi khoản chi có tối đa 3 ảnh.",
+  "notAHelper": "Người này không còn giúp việc cho tổ.",
+  "invitationInvalid": "Lời mời này đã hết hạn hoặc đã được dùng.",
+  "confirmNameMismatch": "Tên tổ chưa khớp.",
+  "duplicateHouseNo": "Số nhà này đã có trong tổ.",
+  "alreadyRecorded": "Nhà này đã được ghi rồi.",
+  "notFound": "Không tìm thấy tổ này.",
+  "invalidInput": "Có ô chưa đúng, bạn xem lại nhé.",
+  "unknown": "Có lỗi xảy ra. Thử lại sau ít phút.",
+  "validation": {
+    "required": "Cần điền ô này.",
+    "tooLong": "Dài quá, bạn rút ngắn lại nhé.",
+    "invalidPhone": "Số điện thoại chưa đúng.",
+    "amountRange": "Số tiền từ 1.000 đến 100.000.000 đồng.",
+    "groupCode": "Mã tổ gồm 2 đến 6 chữ cái hoặc số, không dấu.",
+    "bank": "Bạn chọn ngân hàng nhé.",
+    "accountNo": "Số tài khoản chưa đúng.",
+    "date": "Ngày chưa đúng. Ví dụ: 20/12/2026.",
+    "dateTime": "Ngày giờ họp chưa đúng.",
+    "time": "Giờ chưa đúng. Ví dụ: 19:30.",
+    "chargeAmount": "Số tiền phải là số nguyên lớn hơn 0.",
+    "tooManyCharges": "Mỗi mẫu có tối đa 10 phụ thu.",
+    "reading": "Chỉ số là số nguyên, từ 0 trở lên.",
+    "readingBelowPrev": "Số mới nhỏ hơn số cũ. Bạn xem lại nhé.",
+    "prevMissing": "Cần có số cũ.",
+    "pollOptions": "Cần từ 2 đến 6 lựa chọn.",
+    "pollOptionsSame": "Có hai lựa chọn giống nhau.",
+    "housesPerTurn": "Mỗi lượt từ 1 đến 5 nhà.",
+    "pickHouse": "Bạn chọn nhà nhé."
+  },
+  "import": {
+    "missingHouseNo": "Thiếu số nhà",
+    "houseNoTooLong": "Số nhà dài quá 40 ký tự",
+    "nameTooLong": "Tên dài quá 80 ký tự",
+    "invalidPhone": "Số điện thoại chưa đúng",
+    "invalidProxyPhone": "Số người nhận thay chưa đúng",
+    "duplicateInPaste": "Số nhà bị lặp trong bảng"
+  },
+  "ack": {
+    "wrong": "Số không khớp với nhà này. Nhờ tổ trưởng kiểm tra lại số điện thoại.",
+    "locked": "Nhập sai nhiều lần. Thử lại lúc {{time}}.",
+    "noPhone": "Nhờ tổ trưởng thêm số điện thoại cho nhà mình."
+  },
+  "limitMeterTemplates": "Mỗi tổ có tối đa 20 mẫu khoản thu.",
+  "limitRosters": "Mỗi tổ có tối đa 10 lịch trực.",
+  "vote": {
+    "closed": "Câu hỏi này đã đóng, không trả lời thêm được."
+  },
+  "householdNoticeNeeded": "Tổ trưởng cần xác nhận đã báo các nhà trước khi thêm nhà.",
+  "removedFromGroup": "Bạn không còn trong tổ này."
+}
